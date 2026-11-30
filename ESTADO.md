@@ -7,9 +7,9 @@
 
 ## En una frase
 
-**El código de todo el pipeline está hecho, probado en local y en GitHub (CI en verde), pero todavía NO está
-desplegado en AWS.** Falta: el arranque manual en AWS + 3 variables en GitHub → desplegar → ejecutar el pipeline →
-revisar la precisión → rellenar resultados y ensayar. Todo explicado en [docs/pasos-manuales.md](docs/pasos-manuales.md).
+**Desplegado en AWS el 30/11** (API y app responden, URLs en el README), **pero la base de datos está vacía**.
+Falta: ejecutar el pipeline (primero `max_extraer = 2`, luego todos) → revisar la precisión → rellenar
+resultados y ensayar. Infraestructura encendida (~2 €/día): **destruir después de la exposición del jueves**. Todo explicado en [docs/pasos-manuales.md](docs/pasos-manuales.md).
 
 > ⚠️ **El repositorio es PÚBLICO.** Antes de tu primer commit lee [docs/seguridad.md](docs/seguridad.md):
 > nada de claves, `.env`, `*.tfstate` ni datos de los KID en Git.
@@ -94,6 +94,10 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 
 _Lo más nuevo arriba. Formato: `AAAA-MM-DD · persona · qué se hizo → qué queda`._
 
+- 2026-11-30 · Alonso (+Claude) · **Desplegado en AWS** (workflow `desplegar` en verde, ~9 min). Primer intento fallido:
+  GitHub usa ahora la identidad «inmutable» con IDs (`repo:usuario@ID/repo@ID:...`) y el rol solo aceptaba la antigua
+  → `bootstrap.sh` acepta las dos (D-009). API `/health` OK y conectada a la BD (vacía); app HTTP 200.
+  → mañana: workflow `pipeline` con `max_extraer = 2`, comprobar evidencias, y después todos.
 - 2026-11-30 · Alonso (+Claude) · **Tras leer las transcripciones de los talleres**: Bestinver activado (D-006 revisada,
   49 KID de 3 gestoras) y **evidencias** por campo con verificación en el PDF (D-013: esquema, BD, API y app).
   Arranque de AWS hecho (bootstrap + 3 variables en GitHub); Bedrock: solo Claude Haiku 4.5 disponible en la cuenta

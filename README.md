@@ -17,8 +17,11 @@ Toda la infraestructura se define con **Terraform** y se despliega desde **GitHu
 
 | Servicio | URL |
 |---|---|
-| Aplicación web | _se obtiene al desplegar (Summary del workflow `desplegar`)_ |
-| API | _ídem_ · documentación interactiva en `<url>/docs` |
+| Aplicación web | https://ki-1cf97da32090464c8dec6e61fd9b449b.ecs.eu-west-1.on.aws |
+| API | https://qfvdkierfhbety3ol4raj27qoa0kbtef.lambda-url.eu-west-1.on.aws/ · documentación interactiva en [`/docs`](https://qfvdkierfhbety3ol4raj27qoa0kbtef.lambda-url.eu-west-1.on.aws/docs) |
+
+_Desplegadas el 30/11/2026. Si se vuelve a desplegar tras un `destruir`, las URLs cambian: copiarlas del Summary
+del workflow `desplegar`. La base de datos se pausa sola: la primera visita puede tardar ~30 s._
 
 ## Arquitectura
 
