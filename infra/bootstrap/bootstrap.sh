@@ -19,6 +19,7 @@
 #      (icono ">_" arriba a la derecha). CloudShell ya tiene tus permisos: no hace falta ninguna clave.
 #   2. Sube este fichero (Actions -> Upload file) o pégalo, y ejecuta:
 #          bash bootstrap.sh alonsodt/B7-AWS
+#      (si falla la consulta a GitHub: bash bootstrap.sh alonsodt/B7-AWS 215291739 1467758857)
 #   3. Copia los 3 valores que imprime al final en GitHub:
 #      Settings -> Secrets and variables -> Actions -> pestaña "Variables" -> New repository variable
 #
@@ -71,9 +72,21 @@ fi
 # ("subject inmutable"): repo:usuario@ID_USUARIO/repo@ID_REPO:ref:refs/heads/main.
 # Así, si alguien borra el repo y crea otro con el mismo nombre, NO hereda el permiso.
 # Pedimos esos IDs a la API pública de GitHub y aceptamos los dos formatos (viejo y nuevo).
-DATOS_REPO=$(curl -fsS "https://api.github.com/repos/${REPO}")
-ID_REPO=$(echo "${DATOS_REPO}" | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])")
-ID_USUARIO=$(echo "${DATOS_REPO}" | python3 -c "import sys, json; print(json.load(sys.stdin)['owner']['id'])")
+# Los IDs se pueden pasar a mano (2º y 3º argumento) por si la API de GitHub no responde:
+# CloudShell comparte IP con muchos usuarios y GitHub limita las consultas anónimas.
+#   bash bootstrap.sh alonsodt/B7-AWS 215291739 1467758857
+# (Los IDs NO son secretos: cualquiera los ve en https://api.github.com/repos/<usuario>/<repo>)
+ID_USUARIO="${2:-}"
+ID_REPO="${3:-}"
+if [ -z "${ID_REPO}" ]; then
+  if ! DATOS_REPO=$(curl -fsS "https://api.github.com/repos/${REPO}"); then
+    echo "ERROR: no he podido consultar la API de GitHub (seguramente por límite de peticiones)."
+    echo "Vuelve a ejecutarlo pasando los IDs: bash bootstrap.sh ${REPO} <id-usuario> <id-repo>"
+    exit 1
+  fi
+  ID_REPO=$(echo "${DATOS_REPO}" | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])")
+  ID_USUARIO=$(echo "${DATOS_REPO}" | python3 -c "import sys, json; print(json.load(sys.stdin)['owner']['id'])")
+fi
 USUARIO="${REPO%%/*}"     # lo que va antes de la barra: alonsodt
 NOMBRE_REPO="${REPO#*/}"  # lo que va después: B7-AWS
 SUB_CLASICO="repo:${REPO}:ref:refs/heads/main"
