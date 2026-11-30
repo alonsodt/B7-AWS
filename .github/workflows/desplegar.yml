@@ -1,0 +1,133 @@
+# =============================================================
+# desplegar.yml — Crea/actualiza TODA la infraestructura en AWS con Terraform
+# =============================================================
+# Cuándo: al hacer push a main que toque infra/, api/, app/ o base_datos/, o a mano
+# (pestaña Actions -> desplegar -> Run workflow).
+#
+# Cómo entra en AWS: con OIDC. GitHub le da al workflow un "token" firmado que dice
+# "soy un workflow del repo X en la rama main"; AWS lo comprueba y le presta el rol
+# AWS_ROLE_ARN durante una hora. No hay ninguna clave guardada en GitHub.
+#
+# Pasos:
+#   1. Empaqueta la API en un .zip (código + librerías) para Lambda.
+#   2. terraform init (conecta con el estado en S3).
+#   3. Crea el repositorio de imágenes ECR si no existe (la app necesita su imagen ANTES de arrancar).
+#   4. Construye la imagen Docker de la app y la sube a ECR.
+#   5. terraform plan + apply de todo lo demás.
+#   6. Crea las tablas en la base de datos y comprueba que la API responde.
+
+name: desplegar
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "api/**"
+      - "app/**"
+      - "base_datos/**"
+      - ".github/workflows/desplegar.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # imprescindible para OIDC: permite pedir el token a GitHub
+  contents: read
+
+# Nunca dos despliegues a la vez (se pisarían el estado de Terraform)
+concurrency:
+  group: desplegar
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    # Si aún no se han creado las variables del repo (paso manual de bootstrap), no hacemos nada
+    if: vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # bash explícito = 'set -eo pipefail': si un comando dentro de un | tee falla, el paso falla
+        shell: bash
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Entrar en AWS con OIDC (sin claves)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 1) Empaquetar la API para Lambda
+        run: |
+          mkdir -p build/api
+          # Instalamos las librerías para Linux x86_64 y Python 3.12 (el entorno de Lambda),
+          # aunque el runner sea otro: por eso --platform y --only-binary.
+          pip install -r api/requirements.txt --target build/api \
+            --platform manylinux2014_x86_64 --implementation cp --python-version 3.12 --only-binary=:all:
+          # Nuestro código: la API y el módulo de base de datos que usa
+          cp -r api base_datos build/api/
+          cd build/api && zip -qr ../api.zip . -x '*__pycache__*'
+          ls -lh ../api.zip
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false # para que `terraform output -raw` devuelva solo el valor
+
+      - name: 2) terraform init
+        working-directory: infra
+        run: >
+          terraform init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="region=${{ vars.AWS_REGION }}"
+
+      - name: 3) Crear el repositorio de imágenes (ECR) si no existe
+        working-directory: infra
+        # -target = "aplica SOLO este recurso". Lo necesitamos porque la app no puede arrancar
+        # sin una imagen, y la imagen no se puede subir sin el repositorio.
+        run: terraform apply -auto-approve -input=false -target=aws_ecr_repository.app
+
+      - name: Iniciar sesión en ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: 4) Construir y subir la imagen de la app
+        run: |
+          REPO=$(terraform -chdir=infra output -raw ecr_repository_url)
+          # La etiqueta es el id del commit: así cada versión de la app es distinguible
+          docker build -t "$REPO:$GITHUB_SHA" app
+          docker push "$REPO:$GITHUB_SHA"
+
+      - name: 5a) terraform plan
+        working-directory: infra
+        run: terraform plan -input=false -out=plan.tfplan -var="image_tag=$GITHUB_SHA"
+
+      - name: 5b) terraform apply
+        working-directory: infra
+        # Aplicamos exactamente el plan anterior (lo que se ve en el log del paso 5a)
+        run: terraform apply -input=false plan.tfplan
+
+      - name: 6a) Crear las tablas en la base de datos
+        run: |
+          pip install "boto3>=1.44" python-dotenv
+          export DB_CLUSTER_ARN=$(terraform -chdir=infra output -raw db_cluster_arn)
+          export DB_SECRET_ARN=$(terraform -chdir=infra output -raw db_secret_arn)
+          export DB_NAME=$(terraform -chdir=infra output -raw db_name)
+          python -m base_datos.crear_tablas
+
+      - name: 6b) Comprobar que la API responde
+        run: |
+          API_URL=$(terraform -chdir=infra output -raw api_url)
+          curl -fsS --retry 5 --retry-delay 5 "${API_URL}health"
+
+      - name: Resumen con las URLs
+        run: |
+          {
+            echo "## Despliegue completado"
+            echo "- **App:** $(terraform -chdir=infra output -raw app_url)"
+            echo "- **API:** $(terraform -chdir=infra output -raw api_url) (documentación en /docs)"
+          } >> "$GITHUB_STEP_SUMMARY"

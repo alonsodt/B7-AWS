@@ -1,0 +1,112 @@
+# =============================================================
+# pipeline.yml — Ejecuta el pipeline de datos: captura -> extracción -> carga
+# =============================================================
+# Se lanza a mano: pestaña Actions -> pipeline -> Run workflow (con la rama main).
+# Así nadie necesita credenciales de AWS en su ordenador: el workflow entra con OIDC.
+#
+# Los resultados (logs de cada fase, con sus resúmenes e interpretaciones) quedan en el
+# "Summary" de la ejecución, listos para copiar a docs/resultados.md.
+
+name: pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_extraer:
+        description: "Máximo de PDF a extraer con Bedrock (vacío = todos los pendientes). Prueba primero con 2."
+        required: false
+        default: ""
+      modelo:
+        description: "Id del modelo de Bedrock (vacío = el de por defecto, Claude Haiku 4.5)"
+        required: false
+        default: ""
+  # Ampliación "alertas cuando cambia un KID": descomentando esto se ejecutaría cada lunes.
+  # Si una gestora publica un KID nuevo, su huella cambia y aparece como documento "nuevo".
+  # schedule:
+  #   - cron: "0 6 * * 1"
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    if: vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # bash explícito = 'set -eo pipefail': si un comando dentro de un | tee falla, el paso falla
+        shell: bash
+    env:
+      PYTHONUNBUFFERED: "1" # que los print salgan en el log en el momento
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Entrar en AWS con OIDC (sin claves)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Leer la configuración desplegada (salidas de Terraform)
+        run: |
+          terraform -chdir=infra init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION }}"
+          # Guardamos los valores como variables de entorno para los pasos siguientes
+          {
+            echo "S3_BUCKET=$(terraform -chdir=infra output -raw bucket)"
+            echo "DB_CLUSTER_ARN=$(terraform -chdir=infra output -raw db_cluster_arn)"
+            echo "DB_SECRET_ARN=$(terraform -chdir=infra output -raw db_secret_arn)"
+            echo "DB_NAME=$(terraform -chdir=infra output -raw db_name)"
+          } >> "$GITHUB_ENV"
+          if [ -n "${{ inputs.modelo }}" ]; then echo "BEDROCK_MODEL_ID=${{ inputs.modelo }}" >> "$GITHUB_ENV"; fi
+
+      - name: 1-2) Captura de KIDs y subida a S3
+        run: python -m scraper.capturar --destino s3 | tee captura.log
+
+      - name: 3) Extracción con Amazon Bedrock
+        run: |
+          ARGUMENTOS=""
+          if [ -n "${{ inputs.max_extraer }}" ]; then ARGUMENTOS="--max ${{ inputs.max_extraer }}"; fi
+          python -m extraccion.extraer $ARGUMENTOS | tee extraccion.log
+
+      - name: 4) Carga en PostgreSQL (sin duplicados)
+        run: python -m base_datos.cargar | tee carga.log
+
+      - name: 5) Evaluar la precisión (solo si hay revisión manual en S3)
+        run: |
+          # La tabla revisada a mano NO está en el repo (son datos y el repo es público):
+          # se sube a mano a s3://<bucket>/evaluacion/verdad_manual.csv (ver docs/pasos-manuales.md)
+          if aws s3 ls "s3://$S3_BUCKET/evaluacion/verdad_manual.csv" > /dev/null 2>&1; then
+            python -m extraccion.evaluar | tee evaluacion.log
+          else
+            echo "No hay evaluacion/verdad_manual.csv en el bucket: se omite la evaluación."
+          fi
+
+      - name: Resumen de resultados
+        if: always()
+        run: |
+          for fase in captura extraccion carga evaluacion; do
+            if [ -f "$fase.log" ]; then
+              echo "## $fase" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+              # Solo el bloque final de resumen de cada fase
+              sed -n '/=== RESUMEN ===/,$p;/ANTES de cargar/,$p' "$fase.log" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done

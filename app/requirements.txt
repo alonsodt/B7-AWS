@@ -1,0 +1,4 @@
+# Dependencias de la app Streamlit (se instalan dentro de la imagen Docker).
+streamlit>=1.50,<2.0   # la librería del dashboard (incluye altair para los gráficos)
+pandas>=2.2            # tablas de datos
+requests>=2.32         # llamar a la API

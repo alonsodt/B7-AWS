@@ -1,0 +1,264 @@
+"""
+extraer.py — Extrae los campos del Anexo A de cada KID usando un modelo de Amazon Bedrock.
+
+Fase del pipeline: 3 (extracción con IA). Va después de scraper/capturar.py y antes de
+base_datos/cargar.py.
+
+Uso (desde la raíz del repositorio, con credenciales de AWS y el .env relleno):
+    python -m extraccion.extraer                     # todos los PDF de S3 que aún no estén extraídos
+    python -m extraccion.extraer --max 2             # prueba con solo 2 PDF (¡hazlo primero!)
+    python -m extraccion.extraer --modelo <id>       # con otro modelo (para comparar modelos)
+    python -m extraccion.extraer --forzar            # vuelve a extraer aunque ya exista el resultado
+
+Qué hace con cada PDF de s3://<bucket>/kid/:
+    1. Lo descarga de S3 junto con sus metadatos (fuente, URL, ISIN según la web...).
+    2. Se lo envía a Bedrock con la Converse API y una SALIDA ESTRUCTURADA (nuestro esquema JSON).
+    3. Valida la respuesta en Python (rangos, campos imprescindibles, ISIN de la web vs. ISIN del PDF).
+    4. Guarda el resultado en s3://<bucket>/extracciones/<modelo>/<sha256>.json
+
+La regla clave del enunciado: salidas estructuradas
+--------------------------------------------------
+No le pedimos al modelo en el prompt "devuélveme un JSON" (eso está PROHIBIDO por el enunciado).
+Le pasamos el esquema en el parámetro `outputConfig.textFormat` de la Converse API. Con eso,
+Bedrock RESTRINGE lo que el modelo puede generar: la respuesta cumple el esquema por
+construcción (claves exactas, tipos correctos, sin texto extra).
+Por eso, al final, hacer json.loads() de la respuesta es seguro: no estamos "adivinando" el
+formato de un texto libre, estamos leyendo un JSON que Bedrock garantiza válido.
+"""
+
+import argparse
+import json
+import os
+import time
+from datetime import datetime, timezone
+
+import boto3
+from botocore.config import Config
+
+from extraccion.esquema_kid import ESQUEMA_KID, validar_kid
+from scraper.almacen import desde_metadatos_s3
+from dotenv import load_dotenv
+
+# Modelo por defecto: Claude Haiku 4.5 a través del "perfil de inferencia" europeo (prefijo "eu.").
+# Un perfil de inferencia reparte las peticiones entre varias regiones de la UE (más capacidad),
+# sin que los datos salgan de Europa. Se puede cambiar con la variable BEDROCK_MODEL_ID o --modelo.
+MODELO_POR_DEFECTO = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+# Instrucciones para el modelo ("system prompt"). Fíjate en que NO hablan del formato de salida:
+# de eso se encarga el esquema. Aquí solo explicamos QUÉ buscar y las reglas de negocio.
+INSTRUCCIONES = """Eres un analista que lee Documentos de Datos Fundamentales (KID / DFI / PRIIP) de fondos de inversión.
+Extrae del documento adjunto los campos pedidos siguiendo estas reglas:
+- Usa SOLO información que aparezca en el documento. Si un dato no aparece, pon null. No lo deduzcas ni lo inventes.
+- isin: el ISIN de la clase concreta a la que se refiere el documento.
+- nombre_producto: el nombre del fondo tal como aparece, sin la clase. nombre_clase: la clase o serie si se menciona.
+- gestora: la sociedad gestora o productor del PRIIP.
+- fecha_documento: la fecha de validez o elaboración del documento, en formato AAAA-MM-DD.
+- sri: el número (1 a 7) marcado en el indicador resumido de riesgo.
+- periodo_mantenimiento_anios: el período de mantenimiento recomendado, en años.
+- gastos_corrientes_pct: "comisiones de gestión y otros costes administrativos o de funcionamiento", en % anual.
+- costes_entrada_pct y costes_salida_pct: en %. Si el documento dice expresamente que no hay (0 %), pon 0.
+- Los porcentajes van como número en puntos porcentuales: "1,25 %" -> 1.25."""
+
+
+# ---------------------------------------------------------------------------
+# 1) Llamada a Bedrock
+# ---------------------------------------------------------------------------
+def crear_cliente_bedrock():
+    """
+    Crea el cliente de Bedrock Runtime.
+
+    read_timeout alto: la PRIMERA vez que Bedrock ve un esquema nuevo lo "compila" y puede
+    tardar hasta ~90 segundos (lo dice su documentación). Las siguientes veces es rápido.
+    """
+    configuracion = Config(read_timeout=300, retries={"max_attempts": 5, "mode": "adaptive"})
+    return boto3.client("bedrock-runtime", config=configuracion)
+
+
+def extraer_de_pdf(cliente, modelo: str, contenido_pdf: bytes) -> dict:
+    """
+    Envía un PDF a Bedrock y devuelve los campos extraídos y el consumo de tokens.
+
+    Devuelve
+    --------
+    dict con:
+        "datos":          los campos del KID (diccionario que cumple ESQUEMA_KID)
+        "tokens_entrada": tokens que ha "leído" el modelo (PDF + instrucciones)
+        "tokens_salida":  tokens que ha "escrito" (la respuesta)
+    """
+    respuesta = cliente.converse(
+        modelId=modelo,
+        system=[{"text": INSTRUCCIONES}],
+        messages=[{
+            "role": "user",
+            "content": [
+                # El PDF va como un bloque "document": el modelo lo lee directamente.
+                {"document": {"format": "pdf", "name": "KID", "source": {"bytes": contenido_pdf}}},
+                {"text": "Extrae los campos de este KID."},
+            ],
+        }],
+        # temperature 0 = respuestas lo más deterministas posible (misma entrada -> misma salida).
+        # maxTokens: de sobra para 10 campos. Si se quedara corto, el JSON saldría cortado.
+        inferenceConfig={"maxTokens": 1000, "temperature": 0},
+        # ⭐ SALIDA ESTRUCTURADA: el esquema va aquí (como texto JSON), no en el prompt.
+        outputConfig={
+            "textFormat": {
+                "type": "json_schema",
+                "structure": {
+                    "jsonSchema": {
+                        "schema": json.dumps(ESQUEMA_KID),
+                        "name": "campos_kid",
+                        "description": "Campos mínimos del Anexo A de un KID de un fondo de inversión",
+                    }
+                },
+            }
+        },
+    )
+
+    # Si el modelo se quedó sin tokens, el JSON estaría incompleto: mejor fallar con un mensaje claro.
+    if respuesta.get("stopReason") == "max_tokens":
+        raise RuntimeError("La respuesta se cortó por falta de tokens (sube maxTokens)")
+
+    # La respuesta viene en output.message.content: una lista de bloques; buscamos el de texto.
+    bloques = respuesta["output"]["message"]["content"]
+    texto = next(bloque["text"] for bloque in bloques if "text" in bloque)
+
+    return {
+        "datos": json.loads(texto),   # seguro: Bedrock garantiza que cumple el esquema (ver docstring)
+        "tokens_entrada": respuesta["usage"]["inputTokens"],
+        "tokens_salida": respuesta["usage"]["outputTokens"],
+    }
+
+
+# ---------------------------------------------------------------------------
+# 2) Comprobaciones extra que solo podemos hacer nosotros
+# ---------------------------------------------------------------------------
+def comprobar_contra_web(datos: dict, origen: dict) -> list[str]:
+    """
+    Compara lo que dice el PDF con lo que decía la web. Es una validación "gratis":
+    el ISIN aparece en la web de la gestora y en el PDF; si no coinciden, algo va mal
+    (el modelo se ha equivocado o la web enlaza el PDF de otra clase).
+    """
+    avisos = []
+    isin_web = origen.get("isin_web")
+    if isin_web and datos.get("isin") and datos["isin"] != isin_web:
+        avisos.append(f"ISIN distinto: el PDF dice {datos['isin']} y la web {isin_web}")
+    return avisos
+
+
+# ---------------------------------------------------------------------------
+# 3) Recorrer los PDF de S3
+# ---------------------------------------------------------------------------
+def nombre_corto_modelo(modelo: str) -> str:
+    """Convierte el id del modelo en un nombre válido de carpeta (sin ':' ni '/')."""
+    return modelo.replace(":", "-").replace("/", "-")
+
+
+def listar_pdfs(s3, bucket: str) -> list[str]:
+    """Devuelve las claves de todos los PDF bajo kid/. Usa un "paginador" porque S3 devuelve máx. 1000 por página."""
+    claves = []
+    for pagina in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix="kid/"):
+        for objeto in pagina.get("Contents", []):
+            if objeto["Key"].endswith(".pdf"):
+                claves.append(objeto["Key"])
+    return sorted(claves)
+
+
+def existe(s3, bucket: str, clave: str) -> bool:
+    try:
+        s3.head_object(Bucket=bucket, Key=clave)
+        return True
+    except s3.exceptions.ClientError:
+        return False
+
+
+def main():
+    # Lee el fichero .env (si existe) para poder ejecutar en local. En GitHub Actions no hay .env
+    # y las variables vienen del propio workflow.
+    load_dotenv()
+    parser = argparse.ArgumentParser(description="Extracción de campos de KIDs con Amazon Bedrock")
+    parser.add_argument("--modelo", default=os.environ.get("BEDROCK_MODEL_ID") or MODELO_POR_DEFECTO)
+    parser.add_argument("--max", type=int, default=None, help="máximo de PDF a procesar (pruebas)")
+    parser.add_argument("--forzar", action="store_true", help="re-extraer aunque ya exista el resultado")
+    args = parser.parse_args()
+
+    bucket = os.environ.get("S3_BUCKET")
+    if not bucket:
+        raise SystemExit("Falta la variable de entorno S3_BUCKET. Revisa tu .env")
+
+    s3 = boto3.client("s3")
+    bedrock = crear_cliente_bedrock()
+    carpeta = f"extracciones/{nombre_corto_modelo(args.modelo)}"
+    print(f"Modelo: {args.modelo}\nResultados en: s3://{bucket}/{carpeta}/\n")
+
+    pdfs = listar_pdfs(s3, bucket)
+    print(f"PDF en el bucket: {len(pdfs)}")
+
+    procesados, saltados, con_avisos, fallidos = 0, 0, 0, 0
+    tokens_entrada, tokens_salida, segundos_total = 0, 0, 0.0
+
+    for clave in pdfs:
+        if args.max is not None and procesados >= args.max:
+            break
+        sha256 = clave.rsplit("/", 1)[-1].removesuffix(".pdf")
+        clave_resultado = f"{carpeta}/{sha256}.json"
+
+        # No repetimos trabajo (ni gastamos dinero) si este PDF ya está extraído con este modelo
+        if not args.forzar and existe(s3, bucket, clave_resultado):
+            saltados += 1
+            continue
+
+        objeto = s3.get_object(Bucket=bucket, Key=clave)
+        contenido = objeto["Body"].read()
+        origen = desde_metadatos_s3(objeto.get("Metadata", {}))
+
+        inicio = time.time()
+        try:
+            resultado = extraer_de_pdf(bedrock, args.modelo, contenido)
+        except Exception as error:
+            fallidos += 1
+            print(f"  [ERROR] {clave}: {error}")
+            continue
+        segundos = round(time.time() - inicio, 1)
+
+        avisos = validar_kid(resultado["datos"]) + comprobar_contra_web(resultado["datos"], origen)
+
+        registro = {
+            "sha256": sha256,
+            "clave_pdf": clave,
+            **origen,                                  # fuente, url_pdf, url_ficha, isin_web, clase_web, fecha_descarga
+            "modelo": args.modelo,
+            "fecha_extraccion": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "segundos": segundos,
+            "tokens_entrada": resultado["tokens_entrada"],
+            "tokens_salida": resultado["tokens_salida"],
+            "avisos": avisos,
+            "datos": resultado["datos"],
+        }
+        s3.put_object(Bucket=bucket, Key=clave_resultado, ContentType="application/json",
+                      Body=json.dumps(registro, ensure_ascii=False, indent=2).encode("utf-8"))
+
+        procesados += 1
+        tokens_entrada += resultado["tokens_entrada"]
+        tokens_salida += resultado["tokens_salida"]
+        segundos_total += segundos
+        if avisos:
+            con_avisos += 1
+        d = resultado["datos"]
+        print(f"  [{'AVISO' if avisos else 'OK':>5}] {d.get('isin')} | SRI {d.get('sri')} | "
+              f"gastos {d.get('gastos_corrientes_pct')} % | {segundos}s" + (f" | {'; '.join(avisos)}" if avisos else ""))
+
+    # --- Resumen e interpretación ---
+    print("\n=== RESUMEN ===")
+    print(f"Procesados: {procesados} | ya estaban: {saltados} | con avisos: {con_avisos} | fallidos: {fallidos}")
+    if procesados:
+        print(f"Tokens: {tokens_entrada} de entrada y {tokens_salida} de salida "
+              f"(media por KID: {tokens_entrada // procesados} / {tokens_salida // procesados})")
+        print(f"Tiempo medio por KID: {segundos_total / procesados:.1f} s")
+        print("-> Cada KID 'cuesta' sobre todo tokens de ENTRADA (el modelo tiene que leer el PDF entero);")
+        print("   la respuesta son solo 10 campos, por eso los tokens de salida son muy pocos.")
+    if con_avisos:
+        print("-> Los KID con avisos hay que revisarlos a mano antes de fiarse de ellos.")
+
+
+if __name__ == "__main__":
+    main()

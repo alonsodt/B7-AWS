@@ -41,11 +41,12 @@ Decisiones de diseño (explicadas)
 * `additionalProperties: False`.
   El modelo no puede añadir claves que no hemos pedido.
 
-* Las restricciones `pattern`, `minimum`, `maximum`...
-  Algunos modelos / modos estrictos de Bedrock NO admiten todas las palabras clave de
-  JSON Schema. Si Bedrock da error con el esquema, prueba a quitar esas restricciones del
-  esquema que se envía al modelo y compruébalas después en Python (función `validar_kid`).
-  → Comprobar en la documentación actual de Bedrock qué soporta el modelo elegido.
+* Lo que Bedrock admite y lo que no (documentación de "structured outputs", nov. 2026).
+  SÍ admite: tipos básicos, listas de tipos como ["string", "null"], `enum`, `pattern`
+  (expresiones regulares sencillas) y `format: "date"`.
+  NO admite: `minimum`, `maximum`, `minLength`... y obliga a poner `additionalProperties: false`.
+  Por eso el rango del SRI (1 a 7) NO está en el esquema: lo comprobamos después en Python
+  (función `validar_kid`). Es un buen ejemplo de "defensa en dos capas".
 
 * Porcentajes como número "en puntos porcentuales".
   "1,25 %" se guarda como 1.25 (no como 0.0125). Lo decimos en la descripción del campo
@@ -103,8 +104,7 @@ ESQUEMA_KID = {
                 "al 7 (riesgo más alto). Suele aparecer como una escala de 1 a 7 con "
                 "una casilla marcada."
             ),
-            "minimum": 1,
-            "maximum": 7,
+            # Sin "minimum"/"maximum": Bedrock no los admite. El rango 1-7 se comprueba en validar_kid().
         },
         "periodo_mantenimiento_anios": {
             "type": ["number", "null"],
@@ -197,7 +197,20 @@ def validar_kid(datos: dict) -> list[str]:
         campo = ".".join(str(p) for p in error.path) or "(raíz)"
         avisos.append(f"Esquema: campo '{campo}': {error.message}")
 
-    # 3.2) ¿Faltan campos imprescindibles?
+    # 3.2) Rangos razonables (lo que Bedrock no puede comprobar por nosotros)
+    sri = datos.get("sri")
+    if isinstance(sri, int) and not 1 <= sri <= 7:
+        avisos.append(f"Rango: el SRI debe estar entre 1 y 7 y vale {sri}")
+    for campo in ["gastos_corrientes_pct", "costes_entrada_pct", "costes_salida_pct"]:
+        valor = datos.get(campo)
+        # Un coste negativo o de más del 10 % en un fondo es casi seguro un error de lectura
+        if isinstance(valor, (int, float)) and not 0 <= valor <= 10:
+            avisos.append(f"Rango: '{campo}' vale {valor} %, fuera de lo esperable (0-10 %)")
+    periodo = datos.get("periodo_mantenimiento_anios")
+    if isinstance(periodo, (int, float)) and not 0 < periodo <= 30:
+        avisos.append(f"Rango: 'periodo_mantenimiento_anios' vale {periodo}, fuera de lo esperable (0-30 años)")
+
+    # 3.3) ¿Faltan campos imprescindibles?
     for campo in CAMPOS_IMPRESCINDIBLES:
         if datos.get(campo) is None:
             avisos.append(f"Revisar a mano: el campo imprescindible '{campo}' ha salido vacío (null)")

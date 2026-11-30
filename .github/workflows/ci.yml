@@ -1,0 +1,45 @@
+# =============================================================
+# ci.yml — Integración continua: tests de Python y validación de Terraform
+# =============================================================
+# Se ejecuta en cada push y pull request. NO entra en AWS (no necesita permisos):
+# solo comprueba que el código está sano antes de desplegarlo.
+#   * pytest: los tests de tests/ (scraper, esquema, Bedrock simulado, API con BD falsa)
+#   * terraform fmt + validate: formato y sintaxis de la infraestructura
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12" # la misma versión que usa la Lambda
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Ejecutar tests
+        run: python -m pytest -v
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Comprobar formato
+        run: terraform fmt -check -recursive
+      - name: Validar
+        # -backend=false: no se conecta al bucket del estado (no tenemos permisos aquí, ni los necesitamos)
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate

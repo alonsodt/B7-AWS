@@ -50,3 +50,7 @@ Thumbs.db
 
 # --- Configuración local de Claude Code (personal de cada uno) ---
 .claude/settings.local.json
+
+# --- Configuración local de vistas previas ---
+.claude/launch.json
+_api_falsa_tmp.py

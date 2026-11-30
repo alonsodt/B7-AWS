@@ -1,0 +1,4 @@
+# Dependencias de la Lambda de la API. Se instalan dentro del .zip en el workflow de despliegue.
+# boto3 NO hace falta: ya viene incluido en el entorno de Lambda.
+fastapi>=0.115,<1.0     # la librería de la API
+mangum>=0.19,<1.0       # adaptador Lambda <-> FastAPI
