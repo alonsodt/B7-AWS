@@ -66,6 +66,20 @@ fi
 #   sub = repo:<nuestro repo>:ref:refs/heads/main   -> SOLO workflows de nuestro repo en main
 # Como el repo es público, esta segunda condición es la que impide que otros repositorios
 # (o un pull request de un desconocido) usen nuestra cuenta.
+#
+# ⚠️ Desde julio de 2026 GitHub identifica los repos NUEVOS con sus IDs numéricos
+# ("subject inmutable"): repo:usuario@ID_USUARIO/repo@ID_REPO:ref:refs/heads/main.
+# Así, si alguien borra el repo y crea otro con el mismo nombre, NO hereda el permiso.
+# Pedimos esos IDs a la API pública de GitHub y aceptamos los dos formatos (viejo y nuevo).
+DATOS_REPO=$(curl -fsS "https://api.github.com/repos/${REPO}")
+ID_REPO=$(echo "${DATOS_REPO}" | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])")
+ID_USUARIO=$(echo "${DATOS_REPO}" | python3 -c "import sys, json; print(json.load(sys.stdin)['owner']['id'])")
+USUARIO="${REPO%%/*}"     # lo que va antes de la barra: alonsodt
+NOMBRE_REPO="${REPO#*/}"  # lo que va después: B7-AWS
+SUB_CLASICO="repo:${REPO}:ref:refs/heads/main"
+SUB_INMUTABLE="repo:${USUARIO}@${ID_USUARIO}/${NOMBRE_REPO}@${ID_REPO}:ref:refs/heads/main"
+echo "Identidades de GitHub aceptadas: ${SUB_CLASICO} | ${SUB_INMUTABLE}"
+
 cat > /tmp/confianza.json <<EOF
 {
   "Version": "2012-10-17",
@@ -76,7 +90,7 @@ cat > /tmp/confianza.json <<EOF
     "Condition": {
       "StringEquals": {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:${REPO}:ref:refs/heads/main"
+        "token.actions.githubusercontent.com:sub": ["${SUB_CLASICO}", "${SUB_INMUTABLE}"]
       }
     }
   }]

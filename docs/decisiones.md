@@ -60,6 +60,9 @@ que no estaba en la conversación. Cada una dice qué alternativa descartamos: e
 - **Contexto:** Terraform tiene que crear roles IAM, bases de datos, contenedores, etc.
 - **Decisión:** el rol `github-actions-kid-b7` tiene `AdministratorAccess`, pero su política de confianza solo
   acepta tokens de **nuestro repositorio y de la rama `main`** (`sub = repo:alonsodt/B7-AWS:ref:refs/heads/main`).
+  Desde julio de 2026 GitHub envía, para repos nuevos, el formato «inmutable» con IDs numéricos
+  (`repo:alonsodt@<id-usuario>/B7-AWS@<id-repo>:ref:refs/heads/main`): el rol acepta los dos. Nos falló el primer
+  despliegue por esto (`Not authorized to perform sts:AssumeRoleWithWebIdentity`) y lo corregimos en `bootstrap.sh`.
 - **Por qué:** acotar permisos uno a uno para Terraform lleva mucho tiempo y es fácil equivocarse. Compensamos
   limitando muy bien quién puede usar el rol: un fork o un pull request de un desconocido no puede.
 - **Alternativa descartada:** `PowerUserAccess` + permisos IAM limitados a roles `kid-b7-*`. Más seguro, se apunta

@@ -58,7 +58,7 @@ Total estimado para una semana de práctica: **~10 $**. Con la alerta de presupu
 
 | Error | Causa probable | Qué hacer |
 |---|---|---|
-| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | Variables mal copiadas, o el workflow no se lanzó desde `main` | Revisar `AWS_ROLE_ARN` y lanzar desde `main` |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | Variables mal copiadas, el workflow no se lanzó desde `main`, o el rol solo acepta el formato antiguo de identidad de GitHub (los repos nuevos usan IDs: `repo:usuario@ID/repo@ID:...`) | Revisar `AWS_ROLE_ARN`, lanzar desde `main` y volver a ejecutar `bootstrap.sh` (acepta los dos formatos) |
 | `AccessDeniedException` en Bedrock | Modelo no habilitado / formulario de Anthropic pendiente | Paso A3 de pasos manuales |
 | `ValidationException ... model identifier is invalid` | El id del modelo no existe en la región | Lanzar `pipeline` con otro `modelo` (copiar el id del catálogo de Bedrock) |
 | `InvalidParameterCombination` en Aurora | Versión de PostgreSQL no disponible | Añadir otra versión 16.x a `preferred_versions` en `aurora.tf` |
