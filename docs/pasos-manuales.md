@@ -1,68 +1,77 @@
-# Pasos manuales
+# Pasos manuales (guía paso a paso para desplegar)
 
-Casi todo el pipeline se automatiza con código, Terraform y GitHub Actions, pero **hay cosas que tiene que
-hacer una persona a mano**: unas porque son «el huevo y la gallina» (hay que crearlas antes de que la
-automatización pueda funcionar), otras porque requieren decidir, revisar o entregar.
+Todo el pipeline está automatizado, pero **hay cosas que tiene que hacer una persona a mano**: unas por el
+problema del «huevo y la gallina» (hay que dar permiso a GitHub antes de que GitHub pueda hacer nada), otras
+porque son decisiones, revisiones o la entrega. Un asistente de IA puede guiaros, pero **no** debe introducir
+credenciales, aceptar condiciones ni cambiar la configuración de la cuenta por vosotros.
 
-> Un asistente de IA **no** debe hacer estos pasos por nosotros cuando implican credenciales, pagos o
-> aceptar condiciones. Los hace cada uno en su consola / navegador.
+Tiempo estimado de la parte AWS + GitHub: **~1 hora** (la mayor parte es esperar a que se cree la base de datos).
 
-Marca cada paso al hacerlo y apunta quién lo hizo en la bitácora de [ESTADO.md](../ESTADO.md).
+Marcad cada paso y apuntad en la bitácora de [ESTADO.md](../ESTADO.md) quién lo hizo.
 
 ---
 
-## A. Preparar el ordenador de cada integrante (cada uno, una vez)
+## A. AWS: preparar la cuenta (una persona, ~15 min)
 
-- [ ] Instalar **Git**, **Python 3.11+**, **Terraform**, **AWS CLI v2**.
-- [ ] Instalar **Docker Desktop** (solo quien construya la imagen de la app en local; en GitHub Actions no hace falta).
-- [ ] Configurar Git para que **tu email personal no salga en los commits** (el repo es público):
-      usa el email *noreply* de GitHub (Settings → Emails → «Keep my email addresses private»):
+- [ ] **A1. Elegir la cuenta** de AWS que usaremos (una para todo el grupo). Entrar en la consola en la región
+      **eu-west-1 (Irlanda)** — selector arriba a la derecha.
+- [ ] **A2. Alerta de presupuesto** (lo primero): *Billing and Cost Management → Budgets → Create budget →
+      Use a template → Monthly cost budget*, por ejemplo **20 $**, con vuestro email. Así AWS avisa si algo se dispara.
+- [ ] **A3. Comprobar el modelo de Bedrock**: *Amazon Bedrock → Model catalog → Claude Haiku 4.5*. Si pide
+      rellenar el formulario de caso de uso de Anthropic (solo la primera vez), rellenadlo. En *Playground* podéis
+      probar que responde.
+- [ ] **A4. Arranque (bootstrap)**: abrir **CloudShell** (icono `>_` arriba a la derecha; ya tiene vuestros permisos,
+      no hace falta ninguna clave), subir el fichero [`infra/bootstrap/bootstrap.sh`](../infra/bootstrap/bootstrap.sh)
+      (*Actions → Upload file*) y ejecutar:
       ```bash
-      git config --global user.email "<ID>+<usuario>@users.noreply.github.com"
+      bash bootstrap.sh alonsodt/B7-AWS
       ```
-- [ ] Configurar el acceso a AWS en local **sin guardar claves en el repo**: `aws configure sso`
-      (si la cuenta usa IAM Identity Center) o `aws configure --profile b7` (se guarda en `~/.aws/`, fuera del repo).
-- [ ] Copiar `.env.example` a `.env` y rellenarlo (el `.env` nunca se sube).
+      Al final imprime **3 valores**. Copiadlos (no son contraseñas, pero no los pongáis en el repo).
 
-## B. AWS (lo hace una persona, en la cuenta que usemos)
+## B. GitHub: conectar con AWS (~5 min)
 
-- [ ] **Decidir la cuenta**: una compartida por el grupo o la de un integrante (ver ESTADO → decisiones pendientes).
-- [ ] **Alerta de presupuesto** en *AWS Budgets* (p. ej. 10 €/mes con aviso por email). Lo primero de todo.
-- [ ] Elegir **región** y comprobar en la consola de **Bedrock** que el modelo elegido está disponible y habilitado
-      (para modelos de algunos proveedores, como Anthropic, la primera vez puede pedir rellenar un formulario de uso).
-- [ ] **Arranque («bootstrap») de Terraform** — esto no lo puede hacer GitHub Actions porque es justo lo que le da acceso:
-  - [ ] Bucket S3 para el **estado de Terraform** (privado, con versionado).
-  - [ ] **Proveedor OIDC** de GitHub en IAM (`token.actions.githubusercontent.com`).
-  - [ ] **Rol IAM** que asumirá GitHub Actions, con una política de confianza **restringida a nuestro repo y a la rama `main`**
-        (condición `sub` = `repo:<usuario>/<repo>:ref:refs/heads/main`). Con el repo público esto es crítico:
-        sin esa condición, workflows de otros repos podrían intentar asumir el rol.
-  - Se puede hacer con clics en la consola o con un Terraform pequeño aplicado **una vez en local** (lo verá el profesor en el taller 1).
+- [ ] **B1.** En el repo: *Settings → Secrets and variables → Actions → pestaña **Variables** → New repository variable*.
+      Crear las 3 que imprimió el bootstrap: `AWS_ROLE_ARN`, `AWS_REGION`, `TF_STATE_BUCKET`.
+      Son **variables**, no *secrets*. **Nunca** crear `AWS_ACCESS_KEY_ID` ni `AWS_SECRET_ACCESS_KEY`.
+- [ ] **B2.** Invitar a Pietro y Raúl: *Settings → Collaborators → Add people*.
+- [ ] **B3.** (Recomendado) Proteger `main`: *Settings → Rules → New branch ruleset* → exigir pull request y que
+      pasen los checks `ci` y `secretos`.
 
-## C. GitHub (lo hace quien cree el repo)
+## C. Desplegar (~25 min, casi todo esperar)
 
-- [ ] Crear el repositorio **público** y subir el código.
-- [ ] Invitar como colaboradores a **Pietro** y **Raúl** (Settings → Collaborators).
-- [ ] Comprobar que están activos **Secret scanning** y **Push protection** (Settings → Code security).
-      En repos públicos vienen activados por defecto: bloquean un `push` que contenga una clave reconocible.
-- [ ] Proteger la rama `main` (Settings → Branches): exigir pull request y que pase el workflow `secretos`.
-- [ ] Guardar como **Variables** del repo (Settings → Secrets and variables → Actions → *Variables*) el ARN del rol,
-      la región y el nombre del bucket de estado. No son contraseñas, pero así no quedan escritos en el código.
-      **No** crear secretos `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`: con OIDC no hacen falta.
+- [ ] **C1.** *Actions → **desplegar** → Run workflow* (rama `main`). Crea S3, Aurora, Lambda, ECR y la app.
+      Aurora tarda ~10-15 min en crearse la primera vez.
+- [ ] **C2.** Al terminar, el *Summary* de la ejecución muestra la **URL de la app** y la **URL de la API**.
+      Abrid `<URL de la API>/docs` para ver la documentación interactiva. La app dirá «todavía no hay KID cargados».
+- [ ] Si falla: abrid el paso en rojo, leed el error (suele ser claro) y buscadlo en
+      [infra/README.md](../infra/README.md#si-algo-falla). No relancéis a ciegas.
 
-## D. Durante el desarrollo
+## D. Ejecutar el pipeline de datos (~10 min)
 
-- [ ] **Inspeccionar cada web a mano** con las herramientas de desarrollador del navegador (F12): dónde está el enlace
-      al PDF, si el HTML lo trae o se carga con JavaScript, cuántos KID hay. Revisar `robots.txt`.
-- [ ] Ejecutar el scraper y la extracción **la primera vez con 1–2 PDF** y revisar el resultado antes de lanzar el lote completo.
-- [ ] **Revisar a mano 5–10 KID** (abrir el PDF y apuntar los valores reales) para medir la precisión del modelo.
-      Es la «verdad de referencia» y no se puede automatizar. Guardar la tabla en `docs/resultados.md`
-      (solo los valores de los campos, no los PDF).
-- [ ] Escribir las **interpretaciones** de los resultados (lo hacemos nosotros; la IA puede ayudar, pero tenemos que entenderlas).
+- [ ] **D1. Prueba pequeña primero:** *Actions → **pipeline** → Run workflow* con `max_extraer = 2`.
+      Revisad en el log de la fase 3 que los 2 KID salen con datos razonables.
+- [ ] **D2. Todo:** volved a lanzarlo con `max_extraer` vacío. Procesa los 25 restantes (los 2 primeros ya
+      estaban: no se repiten ni se pagan dos veces).
+- [ ] **D3. Prueba de «sin duplicados»:** lanzadlo una tercera vez. La carga debe decir
+      «insertadas: 0 | actualizadas: 27» y el mismo nº de filas antes y después. ¡Captura de pantalla para la exposición!
+- [ ] **D4.** Abrid la app: ya debería mostrar los 27 KID con sus gráficos.
 
-## E. Entrega y exposición
+## E. Revisión manual y precisión (~30 min, repartido entre los tres)
 
-- [ ] Preguntar al profesor las dudas del enunciado (ver ESTADO → riesgos).
-- [ ] Completar el README: integrantes, URLs, arquitectura, decisiones, cómo desplegar.
-- [ ] **Entregar en el aula virtual** antes del **2/12/2026**: enlace al repo, URL de la app, URL de la API, nombres.
-- [ ] Preparar y **ensayar** la exposición (5 min + demo en directo). Tener un plan B (capturas o vídeo) por si falla la red.
-- [ ] Después de la exposición: **`terraform destroy`** y borrar a mano lo creado en el bootstrap, para no pagar de más.
+- [ ] **E1.** La tabla borrador está en `datos/evaluacion/verdad_manual.csv` del ordenador de Alonso (no está en
+      Git porque son datos de los KID). Pasadla al grupo por un canal privado.
+- [ ] **E2.** **Cada uno verifica 2-3 KID** abriendo el PDF (enlace en la app → pestaña «Ficha de un fondo») y
+      comparando campo a campo. Corregid lo que haga falta y cambiad `revisado_por` por vuestro nombre.
+- [ ] **E3.** Subid la tabla a S3: consola → S3 → bucket `kid-b7-datos-...` → crear carpeta `evaluacion` →
+      *Upload* `verdad_manual.csv`.
+- [ ] **E4.** Relanzad el workflow `pipeline` (no repite nada, solo evalúa). La tabla de precisión sale en el *Summary*.
+- [ ] **E5.** Copiad los resultados a [docs/resultados.md](resultados.md) **con vuestra interpretación**.
+
+## F. Entrega y exposición
+
+- [ ] **F1.** Completar el README: apellidos, URLs de la app y la API.
+- [ ] **F2.** **Entregar en el aula virtual** antes del **2/12/2026**: enlace al repo, URL de la app, URL de la API, nombres.
+- [ ] **F3.** Ensayar la exposición con [docs/presentacion.md](presentacion.md). Plan B por si falla la red:
+      capturas de la app y del workflow.
+- [ ] **F4.** 2 minutos antes de presentar: abrir la app (la base de datos se despierta en ~30 s).
+- [ ] **F5.** **Después de la exposición**, limpiar para no pagar: ver [infra/README.md](../infra/README.md#limpieza-al-acabar).

@@ -5,9 +5,80 @@ y el README final debe explicar las decisiones. Aquí las vamos apuntando según
 (así en la exposición tenemos la «reflexión sobre decisiones y dificultades» ya escrita).
 
 **Formato:** una entrada por decisión. Lo más nuevo arriba. Explicado de forma que lo entienda alguien
-que no estaba en la conversación.
+que no estaba en la conversación. Cada una dice qué alternativa descartamos: es lo que suele preguntar el profesor.
 
 ---
+
+## D-012 · Medir la precisión con una revisión manual guardada fuera del repo · 2026-11-30 · _decidida_
+
+- **Contexto:** la validación automática dice si un dato es *plausible* (SRI entre 1 y 7), no si es *correcto*.
+  Medir la precisión es además una de las ampliaciones del enunciado.
+- **Decisión:** tabla `verdad_manual.csv` con 8 KID (5 Azvalor + 3 Cobas) revisados abriendo el PDF, y el script
+  `extraccion/evaluar.py` que calcula el % de aciertos por campo. La tabla vive en S3 (`evaluacion/`), no en Git.
+- **Por qué fuera del repo:** son datos de los KID y el repo es público (regla 3 del enunciado).
+- **Cómo comparamos:** textos sin tildes/puntuación/mayúsculas; números con tolerancia 0,005; vacío = el modelo debe decir `null`.
+- **Limitación honesta:** con 8 KID, cada fallo mueve el porcentaje ~12 puntos. Sirve para encontrar problemas, no
+  para dar una precisión «oficial».
+
+## D-011 · El pipeline de datos se ejecuta desde GitHub Actions · 2026-11-30 · _decidida_
+
+- **Decisión:** el workflow `pipeline.yml` (botón *Run workflow*) ejecuta captura → extracción → carga → evaluación.
+- **Por qué:** nadie del grupo necesita instalar AWS CLI ni tener credenciales en su ordenador; el workflow entra
+  con el mismo rol OIDC que el despliegue. Además, el resumen de cada ejecución queda guardado en GitHub (trazabilidad).
+- **Alternativa descartada (de momento):** Lambda disparada por S3 (arquitectura por eventos). Es una ampliación
+  posible, pero añade complejidad; el script por lotes es lo que propone el taller.
+
+## D-010 · Salida estructurada con `outputConfig.textFormat` (esquema JSON) · 2026-11-30 · _decidida_
+
+- **Contexto:** el enunciado permite «esquema JSON o herramientas en modo estricto», y prohíbe pedir JSON en el prompt.
+- **Decisión:** pasamos `ESQUEMA_KID` en `outputConfig.textFormat` (`type: json_schema`) de la Converse API.
+  Modelo por defecto: Claude Haiku 4.5 vía perfil de inferencia europeo (`eu.anthropic.claude-haiku-4-5-...`).
+- **Por qué:** es la forma más directa: el modelo responde con el JSON y Bedrock garantiza que cumple el esquema.
+  Con *tools* estrictas hay que definir una herramienta «falsa» y forzar al modelo a llamarla: funciona igual, pero
+  es un rodeo más difícil de explicar. Haiku: barato y rápido para leer documentos de 3 páginas.
+- **Lo que aprendimos:** Bedrock no admite `minimum`/`maximum` en el esquema → el rango del SRI se valida en Python.
+  Y la primera llamada con un esquema nuevo tarda (Bedrock lo «compila»), por eso el timeout es de 300 s.
+
+## D-009 · Rol de GitHub Actions con permisos de administrador, pero muy restringido en QUIÉN lo usa · 2026-11-30 · _decidida_
+
+- **Contexto:** Terraform tiene que crear roles IAM, bases de datos, contenedores, etc.
+- **Decisión:** el rol `github-actions-kid-b7` tiene `AdministratorAccess`, pero su política de confianza solo
+  acepta tokens de **nuestro repositorio y de la rama `main`** (`sub = repo:alonsodt/B7-AWS:ref:refs/heads/main`).
+- **Por qué:** acotar permisos uno a uno para Terraform lleva mucho tiempo y es fácil equivocarse. Compensamos
+  limitando muy bien quién puede usar el rol: un fork o un pull request de un desconocido no puede.
+- **Alternativa descartada:** `PowerUserAccess` + permisos IAM limitados a roles `kid-b7-*`. Más seguro, se apunta
+  como mejora si hubiera más tiempo.
+
+## D-008 · Aurora Serverless v2 con 0 ACU mínimas y auto-pausa · 2026-11-30 · _decidida_
+
+- **Decisión:** `min_capacity = 0`, `seconds_until_auto_pause = 1800`, `max_capacity = 2`.
+- **Por qué:** con un mínimo de 0,5 ACU la base de datos costaría ~45 $/mes aunque nadie la use. Con 0 ACU,
+  si no se usa durante 30 minutos se pausa y solo pagamos el almacenamiento.
+- **Coste de la decisión:** la primera consulta tras la pausa tarda 15-30 s. Lo resolvemos con reintentos
+  (`DatabaseResumingException` en `base_datos/db.py`) y un mensaje amable en la app.
+  **Para la demo:** abrir la app 2 minutos antes de presentar.
+- **Credenciales:** `manage_master_user_password` → AWS genera la contraseña y la guarda en Secrets Manager.
+  Nunca la vemos. Si la Data API diera problemas con ese secreto, la alternativa sería crear un secreto propio.
+
+## D-007 · ECS Express Mode para la app y Function URL para la API · 2026-11-30 · _decidida_
+
+- **Decisión:** la referencia del taller tal cual. La app solo conoce la URL de la API; no tiene permisos sobre
+  la base de datos ni S3 (separación de responsabilidades).
+- **Detalle técnico:** desde octubre de 2025 una Function URL pública necesita DOS permisos
+  (`lambda:InvokeFunctionUrl` y `lambda:InvokeFunction` con `invoked_via_function_url`). Si falta uno, da 403.
+
+## D-006 · Respetamos el robots.txt de Bestinver, que no permite a los robots bajar PDF · 2026-11-30 · _decidida_
+
+- **Contexto:** el robots.txt de Bestinver dice `Disallow: /*.pdf$` para todos los robots. Sus PDF tienen URLs
+  del tipo `...datos_fundamentales.pdf?h=0.19`. Según la letra estricta del estándar, como la URL termina en
+  `?h=...` y no en `.pdf`, la regla no aplicaría.
+- **Decisión:** comparamos la regla con la ruta **sin parámetros** → los 22 KID de Bestinver quedan bloqueados.
+  El scraper los encuentra, los apunta como `bloqueado_robots` y no los descarga.
+- **Por qué:** la intención de la gestora es clara, y el enunciado pide captura «responsable». Además no nos
+  hace falta: con Azvalor (5) y Cobas (22) tenemos 27 KID de 2 fuentes (mínimo: 15 de 2).
+- **Cómo cambiarlo:** `COMPARAR_SIN_PARAMETROS = False` en `scraper/robots.py` (y apuntarlo aquí con el motivo).
+- **Detalle técnico:** `urllib.robotparser` de Python no entiende los comodines `*` y `$`, por eso escribimos
+  nuestro propio comprobador (con tests).
 
 ## D-005 · Repositorio público con defensa en capas contra fugas de secretos · 2026-11-22 · _decidida_
 
@@ -19,37 +90,33 @@ que no estaba en la conversación.
 - **Por qué:** una sola medida puede fallar (un `git add -f`, una clave pegada en un `.py`); varias juntas hacen muy difícil
   que una fuga pase desapercibida. Además, el workflow de gitleaks cuenta como «validaciones en el pipeline de GitHub» (ampliación).
 
-## D-004 · Todos los campos del esquema admiten `null` · 2026-11-22 · _propuesta_
+## D-004 · Todos los campos del esquema admiten `null` · 2026-11-22 · _decidida_
 
 - **Contexto:** el Anexo A exige que, si un dato no aparece, quede vacío y el modelo no lo invente.
 - **Decisión:** en `extraccion/esquema_kid.py` todos los campos son `tipo | null` y todos están en `required`.
   Los imprescindibles (`isin`, `nombre_producto`, `gestora`, `sri`) se revisan después en Python y, si salen
-  a `null`, se marcan para revisión manual.
+  a `null`, el KID se marca para revisión manual (`revisar = TRUE`).
 - **Por qué:** si forzamos un tipo sin `null`, ante un PDF raro el modelo tendría que inventarse un valor.
 - **Alternativa descartada:** hacer obligatorios (sin null) los imprescindibles.
 
-## D-003 · Evitar duplicados con la huella SHA-256 del PDF · 2026-11-22 · _propuesta_
+## D-003 · Evitar duplicados con la huella SHA-256 del PDF · 2026-11-22 · _decidida_
 
 - **Contexto:** requisito «evitar duplicados si un documento se procesa dos veces».
-- **Decisión:** cada PDF se identifica por el SHA-256 de su contenido (`UNIQUE` en la tabla `documentos`)
-  y se inserta con `INSERT ... ON CONFLICT`. Borrador en `base_datos/schema.sql`.
+- **Decisión:** cada PDF se identifica por el SHA-256 de su contenido: es su nombre en S3
+  (`kid/<fuente>/<sha256>.pdf`), `UNIQUE` en la tabla `documentos`, y la carga usa `INSERT ... ON CONFLICT`.
 - **Por qué:** la URL puede cambiar aunque el PDF sea el mismo (y al revés: misma URL con un PDF nuevo).
-  El contenido es lo que de verdad identifica al documento.
+  El contenido es lo que de verdad identifica al documento. Si una gestora publica un KID nuevo, entra como
+  documento nuevo y la vista `kid_actual` muestra solo el más reciente de cada ISIN.
 
-## D-002 · Manifiesto en formato JSON Lines · 2026-11-22 · _propuesta_
+## D-002 · Manifiesto en JSON Lines + metadatos en cada objeto de S3 · 2026-11-22 · _decidida_
 
-- **Decisión:** un `manifiesto.jsonl` con una línea por PDF (formato en `scraper/README.md`).
-- **Por qué:** es fácil de leer, de añadir líneas y de cargar con pandas (`pd.read_json(..., lines=True)`).
+- **Decisión:** cada ejecución del scraper escribe `manifiestos/<fecha-hora>.jsonl` (una línea por KID, con su
+  estado: nuevo, ya_existia, bloqueado_robots, error) y cada PDF lleva en S3 sus metadatos (fuente, URL, fecha, ISIN web).
+- **Por qué:** el manifiesto cuenta qué pasó en cada ejecución; los metadatos hacen que cada PDF «se explique solo».
 
-## D-001 · Seguimos la arquitectura de referencia de los talleres · 2026-11-22 · _propuesta_
+## D-001 · Seguimos la arquitectura de referencia de los talleres · 2026-11-22 · _decidida_
 
 - **Decisión:** Python + requests/BS4 → S3 → Bedrock (Converse) → Aurora PostgreSQL Serverless v2 (Data API)
   → FastAPI en Lambda → Streamlit en ECS Express → Terraform + GitHub Actions (OIDC).
 - **Por qué:** el objetivo principal es aprender; seguir lo que explica el profesor nos permite entender cada
-  pieza y pedir ayuda en clase. Solo nos desviaremos si encontramos un motivo claro (y lo apuntaremos aquí).
-
----
-
-## Decisiones pendientes
-
-Las decisiones abiertas se listan en [ESTADO.md](../ESTADO.md#decisiones-pendientes).
+  pieza y pedir ayuda en clase. Nos hemos desviado solo donde hay un motivo, apuntado arriba.

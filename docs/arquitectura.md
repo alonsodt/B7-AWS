@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Versión actual: **la de referencia de los talleres**. Si cambiamos alguna pieza, actualizar este
+> Versión actual: **la de referencia de los talleres** (implementada el 30/11/2026). Si cambiamos alguna pieza, actualizar este
 > diagrama y justificarlo en [decisiones.md](decisiones.md).
 
 ```mermaid
@@ -36,13 +36,16 @@ flowchart LR
 
 1. **Captura.** El scraper entra en la ficha del fondo, encuentra el enlace al PDF, lo descarga,
    calcula su huella SHA-256 y lo sube a S3. Apunta una línea en el manifiesto (fuente, URLs, fecha).
-2. **Extracción.** El script de extracción lee el manifiesto, coge cada PDF de S3 y se lo pasa a Bedrock
-   junto con el esquema de [`esquema_kid.py`](../extraccion/esquema_kid.py). El modelo devuelve los campos
-   respetando el esquema. Validamos en Python y marcamos los que haya que revisar a mano.
-3. **Carga.** Insertamos en PostgreSQL con «upsert» (si el PDF ya estaba, se actualiza en lugar de duplicarse).
+2. **Extracción.** `extraccion/extraer.py` recorre los PDF de `kid/` en S3 y se los pasa a Bedrock (Converse API)
+   con el esquema de [`esquema_kid.py`](../extraccion/esquema_kid.py) en `outputConfig`. El modelo devuelve los campos
+   respetando el esquema. Validamos en Python (rangos, ISIN web vs. PDF) y guardamos el resultado en
+   `extracciones/<modelo>/<sha256>.json`. `evaluar.py` mide la precisión frente a una revisión manual.
+3. **Carga.** `base_datos/cargar.py` inserta en PostgreSQL con «upsert» (si el PDF ya estaba, se actualiza en lugar
+   de duplicarse). La vista `kid_actual` deja solo la versión más reciente de cada ISIN.
 4. **Servicio.** La API (FastAPI en Lambda) consulta la base de datos y devuelve JSON.
 5. **Visualización.** La app Streamlit llama a la API y pinta tablas y gráficos.
-6. **Despliegue.** Toda la infraestructura la crea Terraform desde GitHub Actions, que entra en AWS por OIDC (sin claves guardadas).
+6. **Despliegue.** Toda la infraestructura la crea Terraform desde GitHub Actions (`desplegar.yml`), que entra en AWS
+   por OIDC (sin claves guardadas). Los pasos 1-3 se lanzan con el workflow `pipeline.yml`.
 
 ## Qué es público y qué no
 

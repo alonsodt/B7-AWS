@@ -121,8 +121,9 @@ Es la forma de que el resto del grupo (y sus Claudes) sepan por dónde vamos:
 | `base_datos/` | Fase 4: esquema SQL y carga en PostgreSQL |
 | `api/` | Fase 5: FastAPI en Lambda |
 | `app/` | Fase 6: dashboard Streamlit |
-| `infra/` | Fase 7: Terraform |
-| `.github/workflows/` | GitHub Actions (despliegue) |
+| `infra/` | Fase 7: Terraform + `bootstrap/` (arranque manual en CloudShell) |
+| `tests/` | Tests automáticos (sin AWS: Bedrock y base de datos simulados) |
+| `.github/workflows/` | `ci`, `secretos`, `desplegar`, `pipeline`, `destruir` |
 | `datos/` | Copias locales (PDF, manifiestos). **Ignorada por Git** |
 
 ## 10. Comandos útiles
@@ -133,9 +134,17 @@ python -m venv .venv
 # Windows:  .venv\Scripts\activate      ·  macOS/Linux:  source .venv/bin/activate
 pip install -r requirements.txt
 
-# Probar el esquema del KID
-python extraccion/esquema_kid.py
+# Tests (sin AWS). Ejecútalos antes de cada commit
+python -m pytest
 
-# Terraform (solo lectura; apply SOLO con confirmación)
-cd infra && terraform fmt && terraform validate && terraform plan
+# Pipeline en local (la captura no necesita AWS; el resto sí, con el .env relleno)
+python -m scraper.capturar --destino local
+python -m extraccion.extraer --max 2
+python -m base_datos.cargar
+python -m extraccion.evaluar
+
+# Terraform (solo lectura; apply SOLO con confirmación del usuario)
+cd infra && terraform fmt -recursive && terraform init -backend=false && terraform validate
 ```
+
+Lo habitual es NO ejecutar nada contra AWS en local: se hace desde GitHub (*Actions → desplegar / pipeline / destruir*).

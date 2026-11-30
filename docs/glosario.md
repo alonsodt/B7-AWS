@@ -50,3 +50,24 @@ Términos que salen en la práctica, explicados en una o dos frases. Si aparece 
 | **GitHub Actions** | Automatizaciones que se ejecutan en GitHub al hacer push o pull request (CI/CD). |
 | **OIDC** | Mecanismo para que GitHub Actions obtenga permisos temporales en AWS sin guardar claves. |
 | **CI/CD** | Integración y despliegue continuos: probar y desplegar automáticamente cada cambio. |
+
+## Términos que aparecieron al programar
+
+| Término | Qué es |
+|---|---|
+| **Comodines de robots.txt** | `*` = «cualquier texto», `$` = «aquí termina la ruta». `Disallow: /*.pdf$` = ningún fichero que acabe en .pdf. |
+| **Upsert** | «Inserta, y si ya existe, actualiza». En PostgreSQL: `INSERT ... ON CONFLICT (...) DO UPDATE`. |
+| **Idempotente** | Que se puede repetir sin cambiar el resultado. Nuestro pipeline lo es: lanzarlo dos veces no duplica nada. |
+| **Inyección SQL** | Colar órdenes SQL dentro de un dato. Se evita pasando los valores como parámetros (`:isin`), nunca pegados al texto. |
+| **Vista (VIEW)** | Una consulta guardada con nombre que se usa como si fuera una tabla (`kid_actual`). |
+| **ACU** | *Aurora Capacity Unit*: la «potencia» de Aurora Serverless (~2 GB de RAM cada una). Con 0 ACU está pausada. |
+| **Auto-pausa** | Aurora se duerme tras un rato sin uso; la primera consulta la despierta (15-30 s). |
+| **Perfil de inferencia** | Id de modelo de Bedrock con prefijo (`eu.`) que reparte las peticiones entre regiones de la UE. |
+| **Token** (de un LLM) | Trozo de texto (≈ ¾ de palabra) con el que se mide lo que lee y escribe un modelo, y lo que se paga. |
+| **Mangum** | Adaptador que permite ejecutar una app FastAPI dentro de AWS Lambda. |
+| **ECR** | *Elastic Container Registry*: el almacén de imágenes Docker de AWS. |
+| **Imagen / contenedor Docker** | La imagen es el «paquete» (sistema + librerías + código); el contenedor es esa imagen en marcha. |
+| **Bootstrap** | Preparación inicial manual que hace posible la automatización (el rol OIDC y el bucket del estado). |
+| **`-target` (Terraform)** | Aplicar solo un recurso concreto. Lo usamos para crear ECR antes que la app. |
+| **Test / mock** | Un test comprueba el código automáticamente; un *mock* (o «falso») sustituye a AWS para probar sin gastar. |
+| **Correlación** | Número entre -1 y 1 que mide si dos cosas suben juntas (1), en sentido contrario (-1) o sin relación (≈0). |

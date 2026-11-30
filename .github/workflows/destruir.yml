@@ -1,0 +1,54 @@
+# =============================================================
+# destruir.yml — Borra TODA la infraestructura (terraform destroy)
+# =============================================================
+# Para usar DESPUÉS de la exposición y no seguir pagando (sobre todo la app en ECS).
+# Se lanza a mano y pide escribir DESTRUIR para evitar accidentes.
+# Borra también los PDF y los datos (el bucket tiene force_destroy). No se puede deshacer.
+# No borra lo creado en el bootstrap (rol, OIDC, bucket del estado): ver infra/README.md.
+
+name: destruir
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacion:
+        description: "Escribe DESTRUIR (en mayúsculas) para confirmar que quieres borrarlo todo"
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: desplegar # comparte grupo con el despliegue: nunca a la vez
+  cancel-in-progress: false
+
+jobs:
+  destruir:
+    if: inputs.confirmacion == 'DESTRUIR' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Zip vacío para la API
+        # Terraform lee el fichero de la Lambda aunque vaya a borrarla; le damos uno cualquiera
+        run: mkdir -p build && echo "vacio" > build/vacio.txt && (cd build && zip -q api.zip vacio.txt)
+
+      - name: terraform destroy
+        working-directory: infra
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION }}"
+          terraform destroy -auto-approve -input=false
