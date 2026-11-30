@@ -19,6 +19,7 @@ Probar en local (sin AWS, solo para ver la documentación):
 (Las rutas que consultan la base de datos fallarán sin las variables DB_* y credenciales.)
 """
 
+import json
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query
@@ -110,10 +111,16 @@ def listar_fondos(
 @app.get("/fondos/{isin}", summary="Detalle de un fondo por ISIN")
 def detalle_fondo(isin: str, bd: BaseDatos = Depends(obtener_bd)):
     """Todos los campos de un ISIN concreto. Responde 404 si no existe."""
-    filas = bd.ejecutar(f"SELECT {COLUMNAS} FROM kid_actual WHERE isin = :isin", {"isin": isin.upper()})
+    filas = bd.ejecutar(f"SELECT {COLUMNAS}, evidencias FROM kid_actual WHERE isin = :isin", {"isin": isin.upper()})
     if not filas:
         raise HTTPException(status_code=404, detail=f"No hay ningún KID con ISIN {isin}")
-    return filas[0]
+    fondo = filas[0]
+    # Las evidencias llegan como texto JSON: las convertimos en diccionario para devolverlas
+    # anidadas ({"sri": {"texto": "...", "encontrada": true}, ...}). Solo en el detalle, no en
+    # /fondos, para que la lista no pese demasiado.
+    if fondo.get("evidencias"):
+        fondo["evidencias"] = json.loads(fondo["evidencias"])
+    return fondo
 
 
 @app.get("/estadisticas", summary="Resumen agregado")

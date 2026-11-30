@@ -53,10 +53,10 @@ RETURNING id, (xmax = 0) AS insertado
 SQL_KID = """
 INSERT INTO kid (documento_id, isin, nombre_producto, nombre_clase, gestora, fecha_documento, sri,
                  periodo_mantenimiento_anios, gastos_corrientes_pct, costes_entrada_pct, costes_salida_pct,
-                 revisar, avisos, modelo_bedrock, tokens_entrada, tokens_salida, extraido_en)
+                 revisar, avisos, evidencias, modelo_bedrock, tokens_entrada, tokens_salida, extraido_en)
 VALUES (:documento_id, :isin, :nombre_producto, :nombre_clase, :gestora, CAST(:fecha_documento AS DATE), :sri,
         :periodo, :gastos, :entrada, :salida,
-        :revisar, :avisos, :modelo, :tokens_entrada, :tokens_salida, CAST(:extraido_en AS TIMESTAMPTZ))
+        :revisar, :avisos, CAST(:evidencias AS JSONB), :modelo, :tokens_entrada, :tokens_salida, CAST(:extraido_en AS TIMESTAMPTZ))
 ON CONFLICT (documento_id) DO UPDATE SET
     isin = EXCLUDED.isin,
     nombre_producto = EXCLUDED.nombre_producto,
@@ -70,6 +70,7 @@ ON CONFLICT (documento_id) DO UPDATE SET
     costes_salida_pct = EXCLUDED.costes_salida_pct,
     revisar = EXCLUDED.revisar,
     avisos = EXCLUDED.avisos,
+    evidencias = EXCLUDED.evidencias,
     modelo_bedrock = EXCLUDED.modelo_bedrock,
     tokens_entrada = EXCLUDED.tokens_entrada,
     tokens_salida = EXCLUDED.tokens_salida,
@@ -115,6 +116,8 @@ def cargar_registro(bd: BaseDatos, registro: dict) -> tuple[bool, bool]:
         "salida": a_numero(datos.get("costes_salida_pct")),
         "revisar": bool(avisos),
         "avisos": " | ".join(avisos) if avisos else None,
+        # Las evidencias viajan como texto JSON y PostgreSQL las convierte a JSONB (CAST en el SQL)
+        "evidencias": json.dumps(registro["evidencias"], ensure_ascii=False) if registro.get("evidencias") else None,
         "modelo": registro.get("modelo"),
         "tokens_entrada": registro.get("tokens_entrada"),
         "tokens_salida": registro.get("tokens_salida"),

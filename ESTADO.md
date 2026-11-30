@@ -36,8 +36,8 @@ Si algo no se entiende, preguntadle a vuestro Claude: «explícame `base_datos/c
 ## Dirección que hemos tomado
 
 1. **Arquitectura de referencia de los talleres**, con desviaciones justificadas en [docs/decisiones.md](docs/decisiones.md).
-2. **Fuentes: Azvalor (5 KID) y Cobas (22 KID).** Bestinver se rastrea pero no se descarga porque su `robots.txt`
-   lo prohíbe para PDF (D-006).
+2. **Fuentes: Azvalor (5 KID), Cobas (22) y Bestinver (22) = 49 KID.** El `robots.txt` se lee como dice el estándar
+   (D-006, revisada el 30/11 tras ver que el profesor descarga Bestinver en el taller).
 3. **Todo se ejecuta desde GitHub Actions** (desplegar, pipeline, destruir): nadie necesita credenciales de AWS
    en su ordenador (D-011).
 4. **Ampliaciones hechas:** precisión vs. revisión manual, tests + validaciones en GitHub, preparado para comparar modelos.
@@ -51,7 +51,7 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 | 0 | Organización | Repo, CLAUDE.md, ESTADO.md, seguridad, repo público | Alonso | ✅ |
 | 0 | Organización | Invitar a Pietro y Raúl | Alonso | ⬜ |
 | 1 | Captura | Inspección de las 3 webs y `robots.txt` | Alonso (+Claude) | ✅ |
-| 1 | Captura | Scrapers Azvalor, Cobas y Bestinver (`scraper/`) — probados en local: 27 KID | Alonso (+Claude) | ✅ |
+| 1 | Captura | Scrapers Azvalor, Cobas y Bestinver (`scraper/`) — probados en local: 49 KID | Alonso (+Claude) | ✅ |
 | 2 | Almacenamiento | Subida a S3 con metadatos + manifiesto `jsonl` | Alonso (+Claude) | ✅ código · ⬜ en AWS |
 | 3 | Extracción | Esquema + `extraer.py` (Converse + `outputConfig`) | Alonso (+Claude) | ✅ código · ⬜ en AWS |
 | 3 | Extracción | `evaluar.py` + borrador de revisión manual de 8 KID | Alonso (+Claude) | ✅ código · 🟡 verificar a mano |
@@ -94,6 +94,11 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 
 _Lo más nuevo arriba. Formato: `AAAA-MM-DD · persona · qué se hizo → qué queda`._
 
+- 2026-11-30 · Alonso (+Claude) · **Tras leer las transcripciones de los talleres**: Bestinver activado (D-006 revisada,
+  49 KID de 3 gestoras) y **evidencias** por campo con verificación en el PDF (D-013: esquema, BD, API y app).
+  Arranque de AWS hecho (bootstrap + 3 variables en GitHub); Bedrock: solo Claude Haiku 4.5 disponible en la cuenta
+  (Opus 5.5 y Haiku 5.5 dan «not available for this account»). Entrega: 02/12 a las 23:59, estricto
+  → lanzar *desplegar* y después *pipeline* (primero 2 KID).
 - 2026-11-30 · Alonso (+Claude) · **Pipeline completo implementado**: scrapers (27 KID reales en local; Bestinver bloqueado
   por robots.txt), extracción Bedrock con salida estructurada, Data API con reintentos, upsert, API FastAPI, app Streamlit
   con interpretaciones, Terraform (S3, Aurora, Lambda, ECS Express), workflows ci/desplegar/pipeline/destruir, 20 tests,

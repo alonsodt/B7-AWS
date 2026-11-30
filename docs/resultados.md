@@ -19,12 +19,14 @@ Peticiones HTTP: 65 (Azvalor + Cobas) + 24 (Bestinver), con 2 segundos de pausa 
 
 **Qué significa:**
 
-- **Cumplimos el mínimo del enunciado** (15 documentos de 2 fuentes): tenemos **27 KID de 2 gestoras**.
-- **Cobas aporta 22 de los 27** porque publica un KID por cada **clase** (A, B, C, D) de cada fondo: el mismo
+- **Cumplimos de sobra el mínimo del enunciado** (15 documentos de 2 fuentes): tenemos **49 KID de 3 gestoras**
+  (Azvalor 5, Cobas 22, Bestinver 22).
+- **Cobas aporta 22** porque publica un KID por cada **clase** (A, B, C, D) de cada fondo: el mismo
   fondo con distintas comisiones. Azvalor publica un único KID por fondo.
-- **Bestinver: 22 KID encontrados y 0 descargados, a propósito.** Su `robots.txt` pide a los robots que no
-  descarguen PDF (`Disallow: /*.pdf$`). El scraper lo detecta y lo respeta (decisión D-006). Es la prueba de
-  que la comprobación de robots.txt funciona de verdad, no solo «en teoría».
+- **Bestinver: 22 KID descargados** (segunda ejecución, 30/11). Su `robots.txt` dice `Disallow: /*.pdf$`, pero sus
+  URLs terminan en `?h=0.19`, así que según el estándar la regla no les aplica (decisión D-006, revisada). En la
+  primera ejecución los habíamos bloqueado por ser más estrictos que el estándar: el comprobador de robots.txt
+  funciona y se puede ajustar con un interruptor.
 - **0 errores** y ningún «no es PDF»: las tres recetas de scraping funcionan con las webs actuales. Si una
   gestora cambia su web, el script avisará con «No se ha encontrado ningún KID».
 - **Repetir la captura no duplica nada:** los PDF se guardan con su huella SHA-256 como nombre; en una segunda

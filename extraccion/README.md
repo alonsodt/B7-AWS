@@ -33,9 +33,11 @@ python -m extraccion.evaluar              # precisión frente a la revisión man
 3. **Validación en Python**: SRI 1-7, costes 0-10 %, periodo 0-30 años (Bedrock no admite `minimum`/`maximum`),
    campos imprescindibles no vacíos.
 4. **Comprobación cruzada**: ISIN del PDF vs. ISIN que mostraba la web.
-5. **Precisión medida** contra KID revisados a mano.
+5. **Evidencias**: el modelo cita la frase del PDF de donde sale cada dato (`<campo>_evidencia`) y comprobamos
+   con `pypdf` que esa frase existe en el documento (D-013).
+6. **Precisión medida** contra KID revisados a mano.
 
-Si 3 o 4 detectan algo, el KID se marca `revisar = TRUE` y la app lo enseña.
+Si 3, 4 o 5 detectan algo, el KID se marca `revisar = TRUE` y la app lo enseña.
 
 ## Pasos previos en AWS
 

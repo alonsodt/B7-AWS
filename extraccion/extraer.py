@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 import boto3
 from botocore.config import Config
 
-from extraccion.esquema_kid import ESQUEMA_KID, validar_kid
+from extraccion.esquema_kid import ESQUEMA_BEDROCK, validar_kid, verificar_evidencias
 from scraper.almacen import desde_metadatos_s3
 from dotenv import load_dotenv
 
@@ -57,7 +57,9 @@ Extrae del documento adjunto los campos pedidos siguiendo estas reglas:
 - periodo_mantenimiento_anios: el período de mantenimiento recomendado, en años.
 - gastos_corrientes_pct: "comisiones de gestión y otros costes administrativos o de funcionamiento", en % anual.
 - costes_entrada_pct y costes_salida_pct: en %. Si el documento dice expresamente que no hay (0 %), pon 0.
-- Los porcentajes van como número en puntos porcentuales: "1,25 %" -> 1.25."""
+- Los porcentajes van como número en puntos porcentuales: "1,25 %" -> 1.25.
+- En cada campo <campo>_evidencia copia, sin cambiar nada, el fragmento del documento (máximo 15 palabras)
+  donde aparece ese dato. Si el campo es null, su evidencia también es null."""
 
 
 # ---------------------------------------------------------------------------
@@ -81,7 +83,7 @@ def extraer_de_pdf(cliente, modelo: str, contenido_pdf: bytes) -> dict:
     Devuelve
     --------
     dict con:
-        "datos":          los campos del KID (diccionario que cumple ESQUEMA_KID)
+        "datos":          los campos del KID y sus evidencias (cumple ESQUEMA_BEDROCK)
         "tokens_entrada": tokens que ha "leído" el modelo (PDF + instrucciones)
         "tokens_salida":  tokens que ha "escrito" (la respuesta)
     """
@@ -97,15 +99,15 @@ def extraer_de_pdf(cliente, modelo: str, contenido_pdf: bytes) -> dict:
             ],
         }],
         # temperature 0 = respuestas lo más deterministas posible (misma entrada -> misma salida).
-        # maxTokens: de sobra para 10 campos. Si se quedara corto, el JSON saldría cortado.
-        inferenceConfig={"maxTokens": 1000, "temperature": 0},
+        # maxTokens: de sobra para 10 campos + 10 evidencias. Si se quedara corto, el JSON saldría cortado.
+        inferenceConfig={"maxTokens": 3000, "temperature": 0},
         # ⭐ SALIDA ESTRUCTURADA: el esquema va aquí (como texto JSON), no en el prompt.
         outputConfig={
             "textFormat": {
                 "type": "json_schema",
                 "structure": {
                     "jsonSchema": {
-                        "schema": json.dumps(ESQUEMA_KID),
+                        "schema": json.dumps(ESQUEMA_BEDROCK),   # 10 campos + sus evidencias
                         "name": "campos_kid",
                         "description": "Campos mínimos del Anexo A de un KID de un fondo de inversión",
                     }
@@ -132,6 +134,22 @@ def extraer_de_pdf(cliente, modelo: str, contenido_pdf: bytes) -> dict:
 # ---------------------------------------------------------------------------
 # 2) Comprobaciones extra que solo podemos hacer nosotros
 # ---------------------------------------------------------------------------
+def texto_de_pdf(contenido_pdf: bytes) -> str:
+    """
+    Saca el texto del PDF con pypdf, para poder buscar en él las evidencias del modelo.
+
+    No lo usamos para extraer (eso lo hace Bedrock leyendo el PDF entero, tablas incluidas):
+    solo para comprobar que las frases que cita el modelo existen de verdad en el documento.
+    """
+    import io
+
+    from pypdf import PdfReader  # pip install pypdf
+
+    lector = PdfReader(io.BytesIO(contenido_pdf))
+    # Algunas páginas (p. ej. solo imágenes) devuelven None: las cambiamos por texto vacío
+    return "\n".join(pagina.extract_text() or "" for pagina in lector.pages)
+
+
 def comprobar_contra_web(datos: dict, origen: dict) -> list[str]:
     """
     Compara lo que dice el PDF con lo que decía la web. Es una validación "gratis":
@@ -220,7 +238,9 @@ def main():
             continue
         segundos = round(time.time() - inicio, 1)
 
-        avisos = validar_kid(resultado["datos"]) + comprobar_contra_web(resultado["datos"], origen)
+        # Separamos datos y evidencias, y comprobamos que cada evidencia está en el texto del PDF
+        datos, evidencias, avisos_evidencias = verificar_evidencias(resultado["datos"], texto_de_pdf(contenido))
+        avisos = validar_kid(datos) + comprobar_contra_web(datos, origen) + avisos_evidencias
 
         registro = {
             "sha256": sha256,
@@ -232,7 +252,8 @@ def main():
             "tokens_entrada": resultado["tokens_entrada"],
             "tokens_salida": resultado["tokens_salida"],
             "avisos": avisos,
-            "datos": resultado["datos"],
+            "datos": datos,
+            "evidencias": evidencias,
         }
         s3.put_object(Bucket=bucket, Key=clave_resultado, ContentType="application/json",
                       Body=json.dumps(registro, ensure_ascii=False, indent=2).encode("utf-8"))
@@ -243,7 +264,7 @@ def main():
         segundos_total += segundos
         if avisos:
             con_avisos += 1
-        d = resultado["datos"]
+        d = datos
         print(f"  [{'AVISO' if avisos else 'OK':>5}] {d.get('isin')} | SRI {d.get('sri')} | "
               f"gastos {d.get('gastos_corrientes_pct')} % | {segundos}s" + (f" | {'; '.join(avisos)}" if avisos else ""))
 

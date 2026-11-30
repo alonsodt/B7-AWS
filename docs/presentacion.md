@@ -14,14 +14,15 @@ cualquier pregunta** (regla del enunciado). Por eso al final hay una batería de
 | Tiempo | Quién | Qué se cuenta | Qué se enseña |
 |---|---|---|---|
 | 0:00-0:45 | Persona 1 | **El problema**: los KID son obligatorios, tienen estructura común pero están «encerrados» en PDF distintos en cada web. Objetivo: de PDF a datos consultables. | Un PDF de KID |
-| 0:45-1:45 | Persona 1 | **Captura**: una receta por gestora; Cobas tiene 4 clases por fondo. **Respetamos robots.txt**: Bestinver prohíbe a los robots bajar PDF → 22 encontrados, 0 descargados. Resultado: 27 KID de 2 fuentes. Huella SHA-256 = sin duplicados. | Resumen de la fase de captura en el Summary del workflow |
-| 1:45-3:00 | Persona 2 | **Extracción con IA**: Converse API + **salida estructurada** (el esquema va en `outputConfig`, no en el prompt). `null` si no aparece. Validación extra: rangos y ISIN del PDF vs. ISIN de la web. **Precisión** frente a 8 KID revisados a mano; ejemplo del 0,13 % vs 1,11 %. | `esquema_kid.py` + tabla de precisión |
-| 3:00-4:15 | Persona 3 | **Datos y despliegue**: Aurora que se duerme sola, Data API (sin contraseñas en el código), API en Lambda, app en ECS. Todo con Terraform desde GitHub Actions con OIDC (repo público, cero claves). | Demo en vivo de la app: filtros, gráficos con su interpretación, ficha de un fondo con enlace al PDF |
+| 0:45-1:45 | Persona 1 | **Captura**: una receta por gestora; Cobas tiene 4 clases por fondo. **robots.txt**: lo leemos como el estándar (Bestinver: `/*.pdf$` no bloquea `...pdf?h=0.19`), con pausas y sin repetir descargas. Resultado: 49 KID de 3 gestoras. Huella SHA-256 = sin duplicados. | Resumen de la fase de captura en el Summary del workflow |
+| 1:45-3:00 | Persona 2 | **Extracción con IA**: Converse API + **salida estructurada** (el esquema va en `outputConfig`, no en el prompt). `null` si no aparece. **Evidencias**: el modelo cita la frase del PDF de cada dato y comprobamos que existe. Validación extra: rangos y ISIN del PDF vs. ISIN de la web. **Precisión** frente a 8 KID revisados a mano; ejemplo del 0,13 % vs 1,11 %. | `esquema_kid.py` + tabla de precisión |
+| 3:00-4:15 | Persona 3 | **Datos y despliegue**: Aurora que se duerme sola, Data API (sin contraseñas en el código), API en Lambda, app en ECS. Todo con Terraform desde GitHub Actions con OIDC (repo público, cero claves). | Demo en vivo de la app: filtros, gráficos con su interpretación, ficha de un fondo con sus evidencias y enlace al PDF |
 | 4:15-5:00 | Persona 3 | **Reflexión**: qué aprendimos y qué haríamos con más tiempo (Lambda por eventos, permisos más finos para el rol, más gestoras). | — |
 
 ## Dificultades que merece la pena contar
 
-1. **El robots.txt de Bestinver** y que la librería estándar de Python no entiende `*` y `$`.
+1. **El robots.txt de Bestinver**: la librería estándar de Python no entiende `*` y `$`, y al principio lo leímos
+   más estricto que el estándar (lo corregimos al revisarlo: D-006).
 2. **Las tablas de los PDF se desordenan** al extraer el texto (el 0,13 % que en realidad es 1,11 %): por eso un LLM
    que «lee» el documento es mejor que un parser de texto, y por eso hay que medir.
 3. **Campos ambiguos**: el coste de salida «0 % pero 3 % si antes de un año». Definir la «verdad» también es trabajo.

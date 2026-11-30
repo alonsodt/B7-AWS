@@ -153,6 +153,38 @@ ESQUEMA_KID = {
 }
 
 
+# Lista con los nombres de los 10 campos del Anexo A (en el mismo orden que el esquema).
+CAMPOS_ANEXO_A = list(ESQUEMA_KID["properties"])
+
+
+# ---------------------------------------------------------------------------
+# 1b) El esquema que se envía a Bedrock: los 10 campos + su EVIDENCIA
+# ---------------------------------------------------------------------------
+# Idea del taller del 19/11: además del dato, pedimos al modelo la frase LITERAL del
+# documento de donde lo ha sacado (la "evidencia"). Después comprobamos en Python que esa
+# frase aparece de verdad en el PDF (función `verificar_evidencias`, más abajo).
+# Si el modelo se inventara un dato, normalmente tampoco encontraría una frase que lo respalde.
+#
+# Para cada campo, p. ej. "sri", añadimos "sri_evidencia". Lo hacemos con un bucle para
+# no copiar y pegar 10 veces lo mismo. ESQUEMA_KID (solo los datos) no cambia: lo siguen
+# usando la validación, la evaluación y la base de datos.
+ESQUEMA_BEDROCK = {
+    "type": "object",
+    "properties": dict(ESQUEMA_KID["properties"]),   # copia de los 10 campos
+    "required": list(ESQUEMA_KID["required"]),
+    "additionalProperties": False,
+}
+for _campo in CAMPOS_ANEXO_A:
+    ESQUEMA_BEDROCK["properties"][f"{_campo}_evidencia"] = {
+        "type": ["string", "null"],
+        "description": (
+            f"Fragmento copiado LITERALMENTE del documento (máximo 15 palabras, sin cambiar nada) "
+            f"donde aparece el valor de '{_campo}'. null si '{_campo}' es null."
+        ),
+    }
+    ESQUEMA_BEDROCK["required"].append(f"{_campo}_evidencia")
+
+
 # ---------------------------------------------------------------------------
 # 2) Campos que, aunque el esquema permita null, esperamos encontrar SIEMPRE
 # ---------------------------------------------------------------------------
@@ -219,7 +251,67 @@ def validar_kid(datos: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# 4) Prueba rápida: `python extraccion/esquema_kid.py`
+# 4) Evidencias: separarlas de los datos y comprobar que están en el PDF
+# ---------------------------------------------------------------------------
+def normalizar_para_buscar(texto: str) -> str:
+    """
+    Deja solo letras y números en minúsculas y sin tildes: "Clase de riesgo 4, en una escala"
+    -> "clasederiesgo4enunaescala".
+
+    ¿Por qué tan agresivo? El texto que sacamos del PDF trae saltos de línea, espacios dobles
+    y guiones donde el modelo pone espacios normales. Quitando todo lo que no es letra o número,
+    comparamos el CONTENIDO de la frase sin que nos molesten esas diferencias de formato.
+    """
+    import unicodedata
+
+    # "NFKD" separa cada letra de su tilde (á -> a + ´); luego nos quedamos solo con lo alfanumérico
+    sin_tildes = unicodedata.normalize("NFKD", texto.lower())
+    return "".join(caracter for caracter in sin_tildes if caracter.isalnum())
+
+
+def verificar_evidencias(respuesta: dict, texto_documento: str) -> tuple[dict, dict, list[str]]:
+    """
+    Separa la respuesta del modelo en datos y evidencias, y comprueba cada evidencia.
+
+    Parámetros
+    ----------
+    respuesta : dict
+        Lo que devuelve Bedrock: los 10 campos + los 10 "<campo>_evidencia".
+    texto_documento : str
+        El texto del PDF (sacado con pypdf en extraer.py).
+
+    Devuelve
+    --------
+    (datos, evidencias, avisos)
+        datos      -> solo los 10 campos del Anexo A (lo que va a las columnas de la BD).
+        evidencias -> {"sri": {"texto": "...clase de riesgo 4...", "encontrada": True}, ...}
+                      "encontrada" es None cuando el campo es null (no hay nada que comprobar).
+        avisos     -> un aviso por cada dato cuya evidencia NO aparece en el PDF.
+    """
+    texto_normalizado = normalizar_para_buscar(texto_documento)
+    datos, evidencias, avisos = {}, {}, []
+
+    for campo in CAMPOS_ANEXO_A:
+        valor = respuesta.get(campo)
+        frase = respuesta.get(f"{campo}_evidencia")
+        datos[campo] = valor
+
+        if valor is None:
+            encontrada = None                       # campo vacío: no hay nada que demostrar
+        elif not frase:
+            encontrada = False                      # hay dato pero el modelo no dice de dónde sale
+        else:
+            encontrada = normalizar_para_buscar(frase) in texto_normalizado
+
+        evidencias[campo] = {"texto": frase, "encontrada": encontrada}
+        if encontrada is False:
+            avisos.append(f"Evidencia: no encuentro en el PDF el texto que respalda '{campo}'")
+
+    return datos, evidencias, avisos
+
+
+# ---------------------------------------------------------------------------
+# 5) Prueba rápida: `python extraccion/esquema_kid.py`
 # ---------------------------------------------------------------------------
 # Este bloque solo se ejecuta si lanzas el fichero directamente (no al importarlo).
 if __name__ == "__main__":

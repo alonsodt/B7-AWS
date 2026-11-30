@@ -25,7 +25,7 @@ python -m scraper.capturar --destino local --fuentes cobas --max-por-fuente 3
 |---|---|---:|---|
 | Azvalor | `/fondos/` → ficha → enlace «Folleto simplificado (DFP)» (la URL lleva fecha: se lee del HTML) | 5 | ✅ descargados |
 | Cobas AM | `/productos/` → ficha → un `<article class="ficha">` por clase con su ISIN y «PRIIP pdf» | 22 | ✅ descargados |
-| Bestinver | `/fondos-de-inversion/` → ficha → enlace «Datos Fundamentales» | 22 | 🚫 `robots.txt` prohíbe PDF (D-006) |
+| Bestinver | `/fondos-de-inversion/` → ficha → enlace «Datos Fundamentales» | 22 | ✅ descargados (`/*.pdf$` no aplica a `...pdf?h=…`, D-006) |
 
 ## Manifiesto
 

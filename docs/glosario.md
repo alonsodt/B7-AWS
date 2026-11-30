@@ -70,4 +70,5 @@ Términos que salen en la práctica, explicados en una o dos frases. Si aparece 
 | **Bootstrap** | Preparación inicial manual que hace posible la automatización (el rol OIDC y el bucket del estado). |
 | **`-target` (Terraform)** | Aplicar solo un recurso concreto. Lo usamos para crear ECR antes que la app. |
 | **Test / mock** | Un test comprueba el código automáticamente; un *mock* (o «falso») sustituye a AWS para probar sin gastar. |
+| **Evidencia** (de un dato) | La frase exacta del PDF de donde el modelo saca un dato. La guardamos y comprobamos que existe para detectar invenciones. |
 | **Correlación** | Número entre -1 y 1 que mide si dos cosas suben juntas (1), en sentido contrario (-1) o sin relación (≈0). |

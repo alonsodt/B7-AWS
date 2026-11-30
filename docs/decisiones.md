@@ -9,6 +9,22 @@ que no estaba en la conversación. Cada una dice qué alternativa descartamos: e
 
 ---
 
+## D-013 · Cada dato extraído va con su «evidencia» (la frase del PDF), y la comprobamos · 2026-11-30 · _decidida_
+
+- **Contexto:** en el taller del 19/11 el profesor insistió en pedir al modelo, además de cada dato, el fragmento
+  literal del documento de donde lo saca, y en comprobar después que ese fragmento existe.
+- **Decisión:** el esquema que va a Bedrock (`ESQUEMA_BEDROCK`) añade `<campo>_evidencia` a cada uno de los 10
+  campos. En Python sacamos el texto del PDF con `pypdf` y buscamos cada frase (sin tildes, mayúsculas, espacios
+  ni signos, para que no molesten los saltos de línea). Si un dato no tiene una frase que lo respalde, el KID se
+  marca `revisar`. Las evidencias se guardan en la columna `kid.evidencias` (JSONB) y la ficha de la app las enseña.
+- **Por qué:** es la mejor defensa contra que el modelo «se invente» un dato (regla del enunciado: si no aparece,
+  `null`), y permite revisar un KID en segundos sin leer el PDF entero.
+- **Alternativas descartadas:** (1) no pedir evidencias: más barato, pero no sabríamos de dónde sale cada dato;
+  (2) convertir antes el PDF a Markdown como en el taller: no nos hace falta, porque Bedrock lee el PDF entero
+  (texto y tablas) y `pypdf` solo se usa para comprobar las frases.
+- **Límite:** si el texto que saca `pypdf` de una tabla sale desordenado, una evidencia correcta podría no
+  encontrarse (falso aviso). Lo veremos con los datos reales y lo apuntaremos en resultados.md.
+
 ## D-012 · Medir la precisión con una revisión manual guardada fuera del repo · 2026-11-30 · _decidida_
 
 - **Contexto:** la validación automática dice si un dato es *plausible* (SRI entre 1 y 7), no si es *correcto*.
@@ -67,16 +83,20 @@ que no estaba en la conversación. Cada una dice qué alternativa descartamos: e
 - **Detalle técnico:** desde octubre de 2025 una Function URL pública necesita DOS permisos
   (`lambda:InvokeFunctionUrl` y `lambda:InvokeFunction` con `invoked_via_function_url`). Si falta uno, da 403.
 
-## D-006 · Respetamos el robots.txt de Bestinver, que no permite a los robots bajar PDF · 2026-11-30 · _decidida_
+## D-006 · Leemos el robots.txt como dice el estándar: Bestinver sí se descarga · 2026-11-30 · _revisada_
 
 - **Contexto:** el robots.txt de Bestinver dice `Disallow: /*.pdf$` para todos los robots. Sus PDF tienen URLs
-  del tipo `...datos_fundamentales.pdf?h=0.19`. Según la letra estricta del estándar, como la URL termina en
-  `?h=...` y no en `.pdf`, la regla no aplicaría.
-- **Decisión:** comparamos la regla con la ruta **sin parámetros** → los 22 KID de Bestinver quedan bloqueados.
-  El scraper los encuentra, los apunta como `bloqueado_robots` y no los descarga.
-- **Por qué:** la intención de la gestora es clara, y el enunciado pide captura «responsable». Además no nos
-  hace falta: con Azvalor (5) y Cobas (22) tenemos 27 KID de 2 fuentes (mínimo: 15 de 2).
-- **Cómo cambiarlo:** `COMPARAR_SIN_PARAMETROS = False` en `scraper/robots.py` (y apuntarlo aquí con el motivo).
+  del tipo `...datos_fundamentales.pdf?h=0.19`. El estándar compara las reglas con la ruta **y los parámetros**,
+  y `$` significa «aquí termina la URL»; como estas URLs terminan en `?h=0.19`, la regla no les aplica.
+  La documentación de Google pone el mismo ejemplo: `/*.php$` no bloquea `/fichero.php?parametros`.
+- **Primera versión (descartada):** comparábamos la regla con la ruta **sin parámetros**, más estrictos que el
+  estándar, por si la intención de la gestora era bloquear todos sus PDF → los 22 KID de Bestinver quedaban fuera.
+- **Decisión actual:** seguimos el estándar → se descargan los KID de Bestinver (3 gestoras en lugar de 2).
+- **Por qué cambiamos:** (1) es la lectura correcta del estándar; (2) en el taller del 19/11 el profesor
+  descarga estos mismos PDF de Bestinver como ejemplo; (3) Bestinver es la fuente que propone el enunciado.
+  La captura sigue siendo responsable: 2 s de pausa entre peticiones, User-Agent que dice quiénes somos y
+  nunca descargamos dos veces el mismo PDF (huella SHA-256).
+- **Cómo volver atrás:** `COMPARAR_SIN_PARAMETROS = True` en `scraper/robots.py` (y apuntarlo aquí con el motivo).
 - **Detalle técnico:** `urllib.robotparser` de Python no entiende los comodines `*` y `$`, por eso escribimos
   nuestro propio comprobador (con tests).
 

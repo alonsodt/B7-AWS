@@ -233,6 +233,31 @@ with pestana_ficha:
     m4.metric("Coste de entrada", mostrar(fila["costes_entrada_pct"], " %"))
     m5.metric("Coste de salida", mostrar(fila["costes_salida_pct"], " %"))
 
+    # --- De dónde sale cada dato (evidencias) ---
+    # Pedimos el detalle del fondo a la API: trae, para cada campo, la frase del PDF que lo respalda.
+    st.markdown("**¿De dónde sale cada dato?** El modelo cita la frase del PDF y el programa comprueba que existe.")
+    try:
+        evidencias = pedir(f"/fondos/{fila['isin']}").get("evidencias") or {}
+    except Exception:
+        evidencias = {}
+    if evidencias:
+        tabla_evidencias = pd.DataFrame([
+            {
+                "Campo": campo,
+                "Frase del PDF": datos_evidencia.get("texto") or "—",
+                # True = la frase está en el PDF · False = no aparece (revisar) · None = el campo está vacío
+                "¿Está en el PDF?": {True: "✅ sí", False: "⚠️ no", None: "— (campo vacío)"}[datos_evidencia.get("encontrada")],
+            }
+            for campo, datos_evidencia in evidencias.items()
+        ])
+        st.dataframe(tabla_evidencias, hide_index=True, width="stretch")
+        no_encontradas = (tabla_evidencias["¿Está en el PDF?"] == "⚠️ no").sum()
+        st.caption("Interpretación: si todas las frases están en el PDF, es muy difícil que el modelo se haya "
+                   "inventado un dato. " + (f"Aquí hay {no_encontradas} sin respaldo: conviene mirarlas en el PDF."
+                                           if no_encontradas else "Aquí todas tienen respaldo."))
+    else:
+        st.caption("Este KID no tiene evidencias guardadas (se extrajo antes de añadirlas).")
+
     if fila["revisar"]:
         st.warning(f"La validación automática marcó este KID para revisar: {fila['avisos']}")
     else:
@@ -248,10 +273,11 @@ with pestana_como:
 **El recorrido de un KID:**
 
 1. **Captura** — un *scraper* en Python visita las webs de las gestoras, encuentra los PDF de los KID y los
-   descarga respetando `robots.txt` (por eso Bestinver no aparece: su web no permite a los robots bajar PDF).
+   descarga respetando `robots.txt`, con pausas entre peticiones y sin descargar dos veces el mismo PDF.
 2. **Almacenamiento** — los PDF se guardan en un bucket privado de **Amazon S3**, con su origen y fecha.
 3. **Extracción con IA** — cada PDF se envía a un modelo de **Amazon Bedrock** con *salida estructurada*:
-   el modelo está obligado a responder con exactamente los campos y tipos de nuestro esquema.
+   el modelo está obligado a responder con exactamente los campos y tipos de nuestro esquema. Además cita la
+   frase del PDF de donde sale cada dato (la «evidencia»), y el programa comprueba que esa frase existe.
 4. **Base de datos** — los datos se cargan en **PostgreSQL** (Aurora Serverless) sin duplicados.
 5. **API** — una función **Lambda** con FastAPI sirve los datos (esta app los pide ahí).
 6. **Esta app** — Streamlit en **Amazon ECS**.

@@ -21,15 +21,18 @@ Ejemplo real (Bestinver, noviembre 2026):
 ¿Por qué no usamos `urllib.robotparser` de Python?
 --------------------------------------------------
 Porque NO entiende los comodines `*` y `$` (solo compara el principio de la ruta), así
-que diría que el PDF de Bestinver está permitido. Por eso escribimos nuestro propio
-comprobador, pequeño y fácil de leer.
+que trataría "/*.pdf$" como un texto literal y no bloquearía nunca nada. Por eso
+escribimos nuestro propio comprobador, pequeño y fácil de leer.
 
-Decisión conservadora (ver docs/decisiones.md, D-006)
------------------------------------------------------
+Cómo leemos la regla (ver docs/decisiones.md, D-006, revisada el 30/11)
+-----------------------------------------------------------------------
 Las URLs de los PDF de Bestinver llevan detrás un parámetro (`...datos_fundamentales.pdf?h=0.19`).
-Siguiendo la letra estricta del estándar, como la URL completa no termina en ".pdf", la
-regla no aplicaría. Pero la INTENCIÓN de la gestora es clara: no quiere robots en sus PDF.
-Por eso comprobamos las reglas contra la RUTA SIN los parámetros (sin lo que va tras "?").
+El estándar compara las reglas con la ruta + los parámetros, y el `$` significa «aquí termina
+la URL». Como estas URLs terminan en "?h=0.19" y no en ".pdf", la regla `/*.pdf$` NO les aplica.
+(La documentación de Google pone el mismo ejemplo: `/*.php$` no bloquea `/fichero.php?parametros`.)
+Al principio fuimos más estrictos que el estándar (comparábamos sin parámetros); lo cambiamos
+tras ver que el profesor descarga estos mismos PDF en el taller. Seguimos siendo responsables:
+pausa entre peticiones, User-Agent identificado y nunca descargamos dos veces el mismo fichero.
 """
 
 import re
@@ -37,13 +40,13 @@ from urllib.parse import urlparse
 
 import requests
 
-# Interruptor de la decisión conservadora (D-006):
-#   True  -> comparamos las reglas con la ruta SIN parámetros (respetamos la intención de la web).
-#            Con Bestinver: sus PDF quedan bloqueados.
-#   False -> comparamos con la ruta + parámetros (letra estricta del estándar).
-#            Con Bestinver: sus PDF pasarían, porque la URL termina en "?h=..." y no en ".pdf".
+# Interruptor de cómo leemos las reglas (D-006):
+#   False -> comparamos con la ruta + parámetros, como dice el estándar  <- LO QUE USAMOS
+#            Con Bestinver: sus PDF se descargan, porque la URL termina en "?h=..." y no en ".pdf".
+#   True  -> comparamos con la ruta SIN parámetros (más estricto que el estándar).
+#            Con Bestinver: sus PDF quedarían bloqueados.
 # Si el grupo decide cambiarlo, apuntadlo en docs/decisiones.md con el motivo.
-COMPARAR_SIN_PARAMETROS = True
+COMPARAR_SIN_PARAMETROS = False
 
 
 # ---------------------------------------------------------------------------
@@ -142,7 +145,7 @@ def esta_permitida(url: str, reglas: list[tuple[str, str]]) -> bool:
     Criterio del estándar: gana la regla MÁS ESPECÍFICA (la de patrón más largo) que encaje.
     Si empatan un Allow y un Disallow, gana Allow. Si ninguna encaja, está permitida.
     """
-    # Decisión conservadora: comparamos solo la RUTA, sin parámetros (ver docstring del módulo)
+    # Por defecto comparamos ruta + parámetros, como el estándar (ver docstring del módulo y D-006)
     partes = urlparse(url)
     ruta = partes.path or "/"
     if not COMPARAR_SIN_PARAMETROS and partes.query:

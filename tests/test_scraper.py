@@ -32,10 +32,18 @@ def test_lee_solo_las_reglas_de_todos_los_robots():
     assert ("disallow", "/*.pdf$") in reglas
 
 
-def test_pdf_bloqueado_aunque_lleve_parametros():
+def test_pdf_que_termina_en_pdf_bloqueado():
     reglas = interpretar_reglas(ROBOTS_BESTINVER)
-    url = "https://www.bestinver.es/wp-content/uploads/x_datos_fundamentales.pdf?h=0.19"
+    # "/*.pdf$": cualquier ruta que TERMINE en .pdf está prohibida
+    url = "https://www.bestinver.es/wp-content/uploads/x_datos_fundamentales.pdf"
     assert esta_permitida(url, reglas) is False
+
+
+def test_pdf_con_parametros_permitido_como_dice_el_estandar():
+    reglas = interpretar_reglas(ROBOTS_BESTINVER)
+    # Con "?h=0.19" la URL ya no termina en .pdf, así que "/*.pdf$" no aplica (D-006)
+    url = "https://www.bestinver.es/wp-content/uploads/x_datos_fundamentales.pdf?h=0.19"
+    assert esta_permitida(url, reglas) is True
 
 
 def test_paginas_html_permitidas():

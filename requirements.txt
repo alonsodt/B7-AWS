@@ -7,6 +7,7 @@ requests>=2.32          # descargar páginas web y PDF
 beautifulsoup4>=4.12    # leer el HTML y encontrar los enlaces a los KID
 boto3>=1.44             # SDK de AWS (S3, Bedrock, RDS Data API). >=1.44 por las salidas estructuradas de Bedrock
 jsonschema>=4.23        # validar en Python la respuesta del modelo contra el esquema
+pypdf>=5.0              # sacar el texto del PDF para comprobar las evidencias del modelo
 python-dotenv>=1.0      # cargar las variables del fichero .env
 pandas>=2.2             # analizar resultados (tablas, estadísticas)
 pytest>=8.0             # tests

@@ -51,8 +51,8 @@ Recorrido detallado de un KID en [docs/arquitectura.md](docs/arquitectura.md).
 Todas, con su porqué y la alternativa descartada, en [docs/decisiones.md](docs/decisiones.md). Resumen:
 
 1. **Seguimos la arquitectura de referencia** del taller (D-001): el objetivo es aprender cada pieza.
-2. **Respetamos `robots.txt`**: Bestinver no permite a los robots bajar PDF, así que el scraper encuentra sus
-   22 KID pero no los descarga (D-006). Usamos Azvalor (5) y Cobas (22): **27 KID de 2 fuentes**.
+2. **Scraping responsable**: `robots.txt` leído como el estándar (con comodines `*` y `$`), 2 s de pausa y sin
+   repetir descargas (D-006). Azvalor (5), Cobas (22) y Bestinver (22): **49 KID de 3 fuentes**.
 3. **Sin duplicados por diseño**: cada PDF se identifica por la huella SHA-256 de su contenido; la carga es un
    *upsert* (`INSERT ... ON CONFLICT`) (D-003).
 4. **Salida estructurada con esquema JSON** en `outputConfig` de la Converse API; campos `null` si no aparecen
@@ -86,8 +86,8 @@ python -m extraccion.extraer --max 2 && python -m base_datos.cargar
 
 ## Resultados
 
-Interpretados en [docs/resultados.md](docs/resultados.md). Captura real (30/11/2026): 49 KID encontrados,
-27 descargados (Azvalor 5, Cobas 22), 22 bloqueados por robots.txt (Bestinver), 0 errores.
+Interpretados en [docs/resultados.md](docs/resultados.md). Captura real (30/11/2026): 49 KID encontrados y
+descargados (Azvalor 5, Cobas 22, Bestinver 22), 0 errores.
 
 ## Ampliaciones implementadas
 

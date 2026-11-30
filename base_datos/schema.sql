@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS kid (
     -- Control de calidad y trazabilidad de la extracción
     revisar                      BOOLEAN NOT NULL DEFAULT FALSE,  -- TRUE si la validación dio avisos
     avisos                       TEXT,                            -- los avisos, separados por " | "
+    evidencias                   JSONB,                           -- frase del PDF que respalda cada campo
     modelo_bedrock               TEXT,                            -- id del modelo usado
     tokens_entrada               INTEGER,
     tokens_salida                INTEGER,
@@ -81,7 +82,8 @@ SELECT DISTINCT ON (k.isin)
        k.costes_entrada_pct::float8          AS costes_entrada_pct,
        k.costes_salida_pct::float8           AS costes_salida_pct,
        k.revisar, k.avisos, k.modelo_bedrock, k.extraido_en,
-       d.fuente, d.url_pdf, d.url_ficha, d.fecha_descarga, d.clase_web, d.isin_web, d.sha256
+       d.fuente, d.url_pdf, d.url_ficha, d.fecha_descarga, d.clase_web, d.isin_web, d.sha256,
+       k.evidencias::text AS evidencias   -- como texto JSON: la Data API lo devuelve así sin sorpresas
 FROM kid k
 JOIN documentos d ON d.id = k.documento_id
 WHERE k.isin IS NOT NULL

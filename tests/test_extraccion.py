@@ -5,7 +5,7 @@ Usan un cliente de Bedrock FALSO, así que no cuestan dinero ni necesitan AWS.
 
 import json
 
-from extraccion.esquema_kid import ESQUEMA_KID, validar_kid
+from extraccion.esquema_kid import ESQUEMA_BEDROCK, ESQUEMA_KID, validar_kid, verificar_evidencias
 from extraccion.extraer import comprobar_contra_web, extraer_de_pdf
 
 EJEMPLO = {
@@ -76,9 +76,36 @@ def test_la_llamada_usa_salida_estructurada():
 
     formato = cliente.peticion["outputConfig"]["textFormat"]
     assert formato["type"] == "json_schema"
-    # El esquema que viaja a Bedrock es exactamente el nuestro
-    assert json.loads(formato["structure"]["jsonSchema"]["schema"]) == ESQUEMA_KID
+    # El esquema que viaja a Bedrock es exactamente el nuestro (campos + evidencias)
+    assert json.loads(formato["structure"]["jsonSchema"]["schema"]) == ESQUEMA_BEDROCK
     # El PDF va como documento, no como texto pegado
     assert cliente.peticion["messages"][0]["content"][0]["document"]["format"] == "pdf"
     assert resultado["datos"]["sri"] == 4
     assert resultado["tokens_entrada"] == 3000
+
+
+def test_esquema_bedrock_pide_una_evidencia_por_campo():
+    """10 campos + 10 evidencias, todos obligatorios y sin claves extra (reglas de Bedrock)."""
+    assert len(ESQUEMA_BEDROCK["properties"]) == 20
+    assert set(ESQUEMA_BEDROCK["required"]) == set(ESQUEMA_BEDROCK["properties"])
+    assert ESQUEMA_BEDROCK["additionalProperties"] is False
+    assert "sri_evidencia" in ESQUEMA_BEDROCK["properties"]
+    # El esquema de los datos (el que usan la BD y la evaluación) no se toca
+    assert len(ESQUEMA_KID["properties"]) == 10
+
+
+def test_verificar_evidencias():
+    # Texto "como sale de un PDF": saltos de línea, tildes y espacios raros
+    texto_pdf = "Hemos clasificado este producto en la clase de riesgo 4\nen una escala de 7.  Gestión: Ejemplo SGIIC"
+    respuesta = {**EJEMPLO,
+                 "sri_evidencia": "clase de riesgo 4 en una escala de 7",      # está (con salto de línea)
+                 "gestora_evidencia": "Gestora Inventada S.A.",                 # NO está
+                 "nombre_clase_evidencia": None}                              # campo vacío
+    datos, evidencias, avisos = verificar_evidencias(respuesta, texto_pdf)
+
+    assert datos == EJEMPLO                                   # los datos salen limpios, sin evidencias
+    assert evidencias["sri"]["encontrada"] is True
+    assert evidencias["gestora"]["encontrada"] is False
+    assert evidencias["nombre_clase"]["encontrada"] is None   # null -> nada que comprobar
+    assert any("'gestora'" in aviso for aviso in avisos)
+    assert not any("'sri'" in aviso for aviso in avisos)
