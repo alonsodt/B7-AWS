@@ -79,20 +79,22 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 
 ## Riesgos y cosas a vigilar
 
-- **Nada está probado todavía contra AWS real.** El código está probado con Bedrock y base de datos simulados y
-  Terraform validado, pero el primer `desplegar` puede destapar algún detalle (permisos, versión de PostgreSQL, id
-  del modelo). Hay una tabla de errores típicos en [infra/README.md](infra/README.md#si-algo-falla). Desplegad cuanto antes.
+- **Desplegado y probado en AWS real** (01/12/2026): 49 KID extraídos y cargados, API y app respondiendo. Errores
+  típicos de despliegue en [infra/README.md](infra/README.md#si-algo-falla).
 - **Coste:** la app en ECS corre 24 h (~1 $/día). Alerta de presupuesto + `destruir` tras la exposición.
 - **Demo:** la base de datos se duerme a los 30 min; abrir la app 2 minutos antes de presentar.
 - **La tabla de revisión manual** está solo en el ordenador de Alonso (`datos/evaluacion/`, ignorada por Git): compartirla
   por un canal privado.
 - **Dudas del enunciado a confirmar con el profesor:**
-  - Los mínimos aparecen como `[[2]]` fuentes y `[[15]]` documentos (¿son definitivos?). Cumplimos con margen: 27 de 2.
+  - Los mínimos aparecen como `[[2]]` fuentes y `[[15]]` documentos (¿son definitivos?). Cumplimos con margen: 49 KID de 3 fuentes.
   - El apartado 7 dice «cada estudiante deberá entregar», pero la práctica es por grupos: ¿una entrega por grupo?
 
 ## Bitácora
 
 _Lo más nuevo arriba. Formato: `AAAA-MM-DD · persona · qué se hizo → qué queda`._
+
+- 2026-12-01 · Raúl (+Claude) · Actualiza `docs/presentacion.md` (Bestinver incluida, 49 KID, precisión real) y los
+  riesgos de este fichero → verificar `verdad_manual.csv`, apellidos en el README, entregar el 02/12.
 
 - 2026-12-01 · Alonso (+Claude) · **Pipeline completo en AWS**: 49/49 KID extraídos, 0 avisos, 49 filas en la BD
   (la prueba con 2 + 47; los 2 primeros no se duplicaron). Precisión provisional 80/80 campos en 8 KID (borrador).

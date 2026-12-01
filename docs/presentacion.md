@@ -41,7 +41,7 @@ Porque la respuesta llega como texto JSON y hay que convertirla en un diccionari
 
 **¿Cómo evitáis duplicados?**
 Tres niveles: el nombre del PDF en S3 es su SHA-256; `documentos.sha256` es `UNIQUE`; la carga es un upsert
-(`ON CONFLICT DO UPDATE`). Demostración: lanzar el pipeline dos veces → «insertadas 0, actualizadas 27».
+(`ON CONFLICT DO UPDATE`). Demostración: lanzar el pipeline dos veces → «insertadas 0, actualizadas 49» (los 49 KID ya están en la base de datos).
 
 **¿Qué pasa si una gestora publica un KID nuevo?**
 Cambia la huella → entra como documento nuevo. La vista `kid_actual` enseña solo el más reciente por ISIN
@@ -67,13 +67,17 @@ en Secrets Manager y nunca la vemos. La base de datos no acepta conexiones de re
 ~10 $ la semana; lo más caro es la app (corre 24 h). Bedrock, menos de 1 $ por pasada completa. Alerta de
 presupuesto activada y workflow `destruir` para limpiar.
 
-**¿Por qué no Bestinver si era la «fácil»?**
-Su robots.txt lo prohíbe para PDF. El enunciado pide captura responsable; teníamos fuentes de sobra. Es un
-interruptor (`COMPARAR_SIN_PARAMETROS`) por si el criterio fuera otro.
+**¿Bestinver no estaba prohibida por robots.txt?**
+Su regla es `Disallow: /*.pdf$` (el PDF termina en `.pdf`). Las URLs reales acaban en `?h=0.19`, así que según el
+estándar no les aplica y se descargan los 22 KID (D-006). Si el criterio fuera más estricto, hay un interruptor
+(`COMPARAR_SIN_PARAMETROS` en `scraper/robots.py`) y quedarían las otras dos gestoras (27 KID).
 
 **¿Cómo sabéis que funciona sin desplegar?**
 20 tests automáticos con Bedrock y base de datos *simulados* en cada push (`ci.yml`), `terraform validate`, y
 el workflow de despliegue comprueba `/health` al terminar.
 
 **¿Qué precisión tiene?**
-_(rellenar con el resultado real de `evaluar.py` y explicar los errores uno a uno)_
+Provisional: 80/80 campos (100 %) en 8 KID revisados a mano (5 de Azvalor y 3 de Cobas), con Kimi K3.1. Se
+presenta como provisional porque la tabla de revisión empezó como borrador y el grupo la está verificando
+abriendo los PDF; además 8 KID es una muestra pequeña y ninguno es de Bestinver. Caso destacado: Cobas
+Internacional A, donde una extracción de texto clásica daba 0,13 % y el valor correcto es 1,11 %.
