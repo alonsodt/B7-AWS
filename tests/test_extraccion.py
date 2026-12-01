@@ -90,6 +90,9 @@ def test_esquema_bedrock_pide_una_evidencia_por_campo():
     assert set(ESQUEMA_BEDROCK["required"]) == set(ESQUEMA_BEDROCK["properties"])
     assert ESQUEMA_BEDROCK["additionalProperties"] is False
     assert "sri_evidencia" in ESQUEMA_BEDROCK["properties"]
+    # Límite real de Bedrock: como mucho 16 campos con varios tipos (p. ej. ["string", "null"])
+    uniones = [p for p in ESQUEMA_BEDROCK["properties"].values() if isinstance(p["type"], list)]
+    assert len(uniones) <= 16
     # El esquema de los datos (el que usan la BD y la evaluación) no se toca
     assert len(ESQUEMA_KID["properties"]) == 10
 
@@ -100,7 +103,7 @@ def test_verificar_evidencias():
     respuesta = {**EJEMPLO,
                  "sri_evidencia": "clase de riesgo 4 en una escala de 7",      # está (con salto de línea)
                  "gestora_evidencia": "Gestora Inventada S.A.",                 # NO está
-                 "nombre_clase_evidencia": None}                              # campo vacío
+                 "nombre_clase_evidencia": ""}                                # campo vacío
     datos, evidencias, avisos = verificar_evidencias(respuesta, texto_pdf)
 
     assert datos == EJEMPLO                                   # los datos salen limpios, sin evidencias

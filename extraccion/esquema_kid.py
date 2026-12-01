@@ -174,12 +174,18 @@ ESQUEMA_BEDROCK = {
     "required": list(ESQUEMA_KID["required"]),
     "additionalProperties": False,
 }
+#
+# ¿Por qué las evidencias son "string" y no ["string", "null"]? Bedrock admite como máximo
+# 16 campos que puedan ser de varios tipos ("uniones", como string|null): cada unión multiplica
+# el trabajo de "compilar" el esquema. Los 10 datos ya gastan 10, así que las evidencias son
+# texto normal y usan la cadena vacía "" cuando no hay dato. (Lo descubrimos en la primera
+# prueba real: "Schemas contains too many parameters with union types... limit: 16".)
 for _campo in CAMPOS_ANEXO_A:
     ESQUEMA_BEDROCK["properties"][f"{_campo}_evidencia"] = {
-        "type": ["string", "null"],
+        "type": "string",
         "description": (
             f"Fragmento copiado LITERALMENTE del documento (máximo 15 palabras, sin cambiar nada) "
-            f"donde aparece el valor de '{_campo}'. null si '{_campo}' es null."
+            f"donde aparece el valor de '{_campo}'. Cadena vacía \"\" si '{_campo}' es null."
         ),
     }
     ESQUEMA_BEDROCK["required"].append(f"{_campo}_evidencia")
@@ -293,7 +299,7 @@ def verificar_evidencias(respuesta: dict, texto_documento: str) -> tuple[dict, d
 
     for campo in CAMPOS_ANEXO_A:
         valor = respuesta.get(campo)
-        frase = respuesta.get(f"{campo}_evidencia")
+        frase = respuesta.get(f"{campo}_evidencia") or None   # "" (sin evidencia) -> None
         datos[campo] = valor
 
         if valor is None:

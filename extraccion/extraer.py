@@ -59,7 +59,7 @@ Extrae del documento adjunto los campos pedidos siguiendo estas reglas:
 - costes_entrada_pct y costes_salida_pct: en %. Si el documento dice expresamente que no hay (0 %), pon 0.
 - Los porcentajes van como número en puntos porcentuales: "1,25 %" -> 1.25.
 - En cada campo <campo>_evidencia copia, sin cambiar nada, el fragmento del documento (máximo 15 palabras)
-  donde aparece ese dato. Si el campo es null, su evidencia también es null."""
+  donde aparece ese dato. Si el campo es null, su evidencia es la cadena vacía ""."""
 
 
 # ---------------------------------------------------------------------------

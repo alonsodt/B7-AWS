@@ -22,6 +22,9 @@ que no estaba en la conversación. Cada una dice qué alternativa descartamos: e
 - **Alternativas descartadas:** (1) no pedir evidencias: más barato, pero no sabríamos de dónde sale cada dato;
   (2) convertir antes el PDF a Markdown como en el taller: no nos hace falta, porque Bedrock lee el PDF entero
   (texto y tablas) y `pypdf` solo se usa para comprobar las frases.
+- **Detalle técnico:** Bedrock admite como máximo **16 campos con varios tipos** (p. ej. `["string", "null"]`).
+  Los 10 datos ya usan 10, así que las evidencias son `string` y valen `""` cuando no hay dato (lo descubrimos
+  en la primera prueba real: *«too many parameters with union types… limit: 16»*).
 - **Límite:** si el texto que saca `pypdf` de una tabla sale desordenado, una evidencia correcta podría no
   encontrarse (falso aviso). Lo veremos con los datos reales y lo apuntaremos en resultados.md.
 
