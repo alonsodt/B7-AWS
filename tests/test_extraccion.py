@@ -112,3 +112,12 @@ def test_verificar_evidencias():
     assert evidencias["nombre_clase"]["encontrada"] is None   # null -> nada que comprobar
     assert any("'gestora'" in aviso for aviso in avisos)
     assert not any("'sri'" in aviso for aviso in avisos)
+
+
+def test_modelos_sin_pdf_reciben_el_texto():
+    """Con texto_pdf, al modelo le llega el texto (no el PDF): así funcionan modelos como Kimi."""
+    cliente = BedrockFalso()
+    extraer_de_pdf(cliente, "modelo-sin-pdf", b"%PDF-falso", texto_pdf="ISIN ES0000000001")
+    bloque = cliente.peticion["messages"][0]["content"][0]
+    assert "document" not in bloque
+    assert "ISIN ES0000000001" in bloque["text"]

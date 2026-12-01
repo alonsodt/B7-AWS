@@ -76,9 +76,15 @@ def crear_cliente_bedrock():
     return boto3.client("bedrock-runtime", config=configuracion)
 
 
-def extraer_de_pdf(cliente, modelo: str, contenido_pdf: bytes) -> dict:
+def extraer_de_pdf(cliente, modelo: str, contenido_pdf: bytes, texto_pdf: str | None = None) -> dict:
     """
-    Envía un PDF a Bedrock y devuelve los campos extraídos y el consumo de tokens.
+    Envía un KID a Bedrock y devuelve los campos extraídos y el consumo de tokens.
+
+    Dos formas de enviar el documento:
+      - texto_pdf = None  -> se envía el PDF tal cual (bloque "document"). Los modelos Claude lo leen
+                             entero, tablas incluidas.
+      - texto_pdf = "..." -> se envía el TEXTO del PDF. Para modelos que no aceptan PDF (p. ej. Kimi);
+                             es lo que hacía el profesor en el taller (PDF -> texto -> modelo).
 
     Devuelve
     --------
@@ -93,14 +99,18 @@ def extraer_de_pdf(cliente, modelo: str, contenido_pdf: bytes) -> dict:
         messages=[{
             "role": "user",
             "content": [
-                # El PDF va como un bloque "document": el modelo lo lee directamente.
-                {"document": {"format": "pdf", "name": "KID", "source": {"bytes": contenido_pdf}}},
+                # Opción 1: el PDF va como un bloque "document" y el modelo lo lee directamente.
+                # Opción 2: va el texto del PDF como un bloque de texto normal.
+                {"document": {"format": "pdf", "name": "KID", "source": {"bytes": contenido_pdf}}}
+                if texto_pdf is None
+                else {"text": "Texto del KID (extraído del PDF):\n\n" + texto_pdf},
                 {"text": "Extrae los campos de este KID."},
             ],
         }],
         # temperature 0 = respuestas lo más deterministas posible (misma entrada -> misma salida).
         # maxTokens: de sobra para 10 campos + 10 evidencias. Si se quedara corto, el JSON saldría cortado.
-        inferenceConfig={"maxTokens": 3000, "temperature": 0},
+        # (8000 por si el modelo "razona" antes de responder: ese razonamiento también gasta tokens)
+        inferenceConfig={"maxTokens": 8000, "temperature": 0},
         # ⭐ SALIDA ESTRUCTURADA: el esquema va aquí (como texto JSON), no en el prompt.
         outputConfig={
             "textFormat": {
@@ -206,7 +216,10 @@ def main():
     s3 = boto3.client("s3")
     bedrock = crear_cliente_bedrock()
     carpeta = f"extracciones/{nombre_corto_modelo(args.modelo)}"
-    print(f"Modelo: {args.modelo}\nResultados en: s3://{bucket}/{carpeta}/\n")
+    # Los modelos de Anthropic (Claude) aceptan el PDF directamente; al resto le mandamos el texto.
+    acepta_pdf = "anthropic" in args.modelo
+    print(f"Modelo: {args.modelo} (se le envía {'el PDF' if acepta_pdf else 'el texto del PDF'})")
+    print(f"Resultados en: s3://{bucket}/{carpeta}/\n")
 
     pdfs = listar_pdfs(s3, bucket)
     print(f"PDF en el bucket: {len(pdfs)}")
@@ -231,9 +244,13 @@ def main():
         contenido = objeto["Body"].read()
         origen = desde_metadatos_s3(objeto.get("Metadata", {}))
 
+        # El texto del PDF lo necesitamos siempre (para comprobar las evidencias) y, con modelos
+        # que no son Claude, también para enviarlo en lugar del PDF.
+        texto = texto_de_pdf(contenido)
         inicio = time.time()
         try:
-            resultado = extraer_de_pdf(bedrock, args.modelo, contenido)
+            resultado = extraer_de_pdf(bedrock, args.modelo, contenido,
+                                       texto_pdf=None if acepta_pdf else texto)
         except Exception as error:
             fallidos += 1
             print(f"  [ERROR] {clave}: {error}")
@@ -241,7 +258,7 @@ def main():
         segundos = round(time.time() - inicio, 1)
 
         # Separamos datos y evidencias, y comprobamos que cada evidencia está en el texto del PDF
-        datos, evidencias, avisos_evidencias = verificar_evidencias(resultado["datos"], texto_de_pdf(contenido))
+        datos, evidencias, avisos_evidencias = verificar_evidencias(resultado["datos"], texto)
         avisos = validar_kid(datos) + comprobar_contra_web(datos, origen) + avisos_evidencias
 
         registro = {
