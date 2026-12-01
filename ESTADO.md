@@ -96,6 +96,10 @@ _Lo más nuevo arriba. Formato: `AAAA-MM-DD · persona · qué se hizo → qué 
 - 2026-12-01 · Alonso (+Claude) · Retoques de la app: nombres cortos de gestora (Azvalor / Bestinver / Cobas) en
   filtros, tabla y gráficos (el nombre completo sigue en la ficha y en la BD) y «—» en vez de «None» en la columna
   Clase → revisar la app desplegada.
+- 2026-12-01 · Raúl (+Claude) · **Verificados a mano 3 KID de la revisión** (Azvalor Internacional, Managers e Iberia):
+  los 5 campos coinciden con el PDF. Actualizados `docs/resultados.md`, README y `docs/presentacion.md`
+  → faltan 5 KID por verificar (Azvalor Capital y Blue Chips, Cobas Internacional A, Renta y Selección D), subir la
+  tabla a S3 y relanzar `pipeline`.
 - 2026-12-01 · Raúl (+Claude) · Actualiza `docs/presentacion.md` (Bestinver incluida, 49 KID, precisión real) y los
   riesgos de este fichero → verificar `verdad_manual.csv`, apellidos en el README, entregar el 02/12.
 

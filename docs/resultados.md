@@ -2,7 +2,7 @@
 
 > Cada número va acompañado de una frase que explica qué significa, en lenguaje sencillo.
 > Estado: **captura ✅ (30/11/2026) · extracción ✅ · carga ✅ (01/12/2026, 49 KID con Kimi K3.1)** ·
-> precisión 🟡 (100 % en 8 KID frente a un borrador de revisión manual aún sin verificar por el grupo).
+> precisión 🟡 (100 % en 8 KID; 3 de ellos ya verificados a mano contra el PDF, el resto pendiente de verificar).
 
 ---
 
@@ -45,7 +45,7 @@ Peticiones HTTP: 65 (Azvalor + Cobas) + 24 (Bestinver), con 2 segundos de pausa 
 
 ---
 
-## 2. Revisión manual de 8 KID (para medir la precisión) — 🟡 borrador
+## 2. Revisión manual de 8 KID (para medir la precisión) — 🟡 3 de 8 verificados
 
 Antes de ver qué extrae el modelo, revisamos a mano 8 KID (los 5 de Azvalor y 3 de Cobas: Internacional
 Clase A, Renta y Selección Clase D). Ya solo esta revisión nos enseñó cosas sobre el problema:
@@ -61,9 +61,15 @@ Clase A, Renta y Selección Clase D). Ya solo esta revisión nos enseñó cosas 
 - **Los nombres no siempre están bien escritos:** el KID de Cobas Selección pone «Seleccíon» (con la tilde mal).
   Por eso la evaluación compara los textos sin tildes ni signos de puntuación.
 
-> ⚠️ La tabla `verdad_manual.csv` es un **borrador** hecho con ayuda de Claude (leyendo el texto y la imagen de
-> cada página). **Cada miembro del grupo debe verificar al menos 2-3 KID abriendo el PDF** antes de usarla
+> ⚠️ La tabla `verdad_manual.csv` empezó como **borrador** hecho con ayuda de Claude (leyendo el texto y la imagen
+> de cada página). **Cada miembro del grupo debe verificar al menos 2-3 KID abriendo el PDF** antes de usarla
 > (ver `docs/pasos-manuales.md`). No está en el repo: se sube a S3 (`evaluacion/verdad_manual.csv`).
+>
+> **Verificación (01/12/2026):** Raúl ha abierto el PDF de **Azvalor Internacional, Azvalor Managers y Azvalor
+> Iberia** y ha comprobado los 5 campos numéricos (riesgo, años, gastos corrientes, costes de entrada y de
+> salida): **los 3 coinciden con la tabla**. Se confirma además que en Azvalor la tabla de costes pone 0 % de
+> salida y el texto añade un 3 % si se vende antes de un año (criterio del grupo: se usa la tabla). Quedan 5 KID por verificar (Azvalor Capital y Blue Chips, Cobas
+> Internacional A, Renta y Selección D), a cargo de Alonso y Pietro.
 
 ---
 
@@ -88,9 +94,10 @@ equivocado (p. ej. coger una fila vecina de una tabla). Por eso medimos la preci
 
 ---
 
-## 4. Precisión frente a la revisión manual — 🟡 resultado provisional (revisión aún sin verificar)
+## 4. Precisión frente a la revisión manual — 🟡 resultado provisional (3 de 8 KID verificados a mano)
 
-Comparación de los 8 KID del borrador de revisión manual con lo que devuelve la API (2026-12-01):
+Comparación de los 8 KID de la revisión manual con lo que devuelve la API (2026-12-01). De los 8, 3 (Azvalor
+Internacional, Managers e Iberia) están contrastados con el PDF por una persona; los otros 5 siguen siendo el borrador:
 
 | Campo | Aciertos / 8 | % |
 |---|---|---|
@@ -105,8 +112,9 @@ Comparación de los 8 KID del borrador de revisión manual con lo que devuelve l
 (0,13 %, ver sección 2): Kimi lee la tabla en su contexto aunque le llegue como texto.
 
 **Por qué es provisional y no hay que venderlo como «100 % de precisión»:**
-1. La revisión manual es un **borrador hecho con ayuda de Claude**: hasta que el grupo la verifique abriendo los
-   PDF, estamos comparando una IA con otra.
+1. La revisión manual empezó como **borrador hecho con ayuda de Claude**. Hay 3 KID de 8 verificados abriendo el
+   PDF (los tres coinciden); mientras los otros 5 no se verifiquen, parte de la comparación sigue siendo una IA
+   contra otra.
 2. **8 KID es muy poco**: con esta muestra solo podemos decir que la precisión es alta, no que sea perfecta.
    Ninguno es de Bestinver (añadir 2-3 de Bestinver a la revisión sería lo ideal).
 3. Al subir la tabla verificada a S3 (`evaluacion/verdad_manual.csv`), el workflow `pipeline` repite este

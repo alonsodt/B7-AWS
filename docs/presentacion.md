@@ -77,7 +77,8 @@ estándar no les aplica y se descargan los 22 KID (D-006). Si el criterio fuera 
 el workflow de despliegue comprueba `/health` al terminar.
 
 **¿Qué precisión tiene?**
-Provisional: 80/80 campos (100 %) en 8 KID revisados a mano (5 de Azvalor y 3 de Cobas), con Kimi K3.1. Se
-presenta como provisional porque la tabla de revisión empezó como borrador y el grupo la está verificando
-abriendo los PDF; además 8 KID es una muestra pequeña y ninguno es de Bestinver. Caso destacado: Cobas
+Provisional: 80/80 campos (100 %) en 8 KID (5 de Azvalor y 3 de Cobas), con Kimi K3.1. De esos 8, 3 (Azvalor
+Internacional, Managers e Iberia) están verificados abriendo el PDF y coinciden; el resto de la tabla empezó
+como borrador y se sigue verificando. Por eso se presenta como provisional; además 8 KID es una muestra pequeña
+y ninguno es de Bestinver. Caso destacado: Cobas
 Internacional A, donde una extracción de texto clásica daba 0,13 % y el valor correcto es 1,11 %.
