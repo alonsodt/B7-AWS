@@ -215,7 +215,9 @@ def main():
     tokens_entrada, tokens_salida, segundos_total = 0, 0, 0.0
 
     for clave in pdfs:
-        if args.max is not None and procesados >= args.max:
+        # --max cuenta los INTENTOS (bien o mal), no solo los aciertos: si Bedrock falla,
+        # no queremos que siga probando con todos los PDF del bucket.
+        if args.max is not None and procesados + fallidos >= args.max:
             break
         sha256 = clave.rsplit("/", 1)[-1].removesuffix(".pdf")
         clave_resultado = f"{carpeta}/{sha256}.json"
@@ -279,6 +281,11 @@ def main():
         print("   la respuesta son solo 10 campos, por eso los tokens de salida son muy pocos.")
     if con_avisos:
         print("-> Los KID con avisos hay que revisarlos a mano antes de fiarse de ellos.")
+    # Si TODO ha fallado, terminamos con error para que el workflow salga en rojo y se note
+    # (si no, GitHub lo marcaría en verde aunque no se haya extraído nada).
+    if fallidos and not procesados:
+        raise SystemExit(f"ERROR: han fallado los {fallidos} PDF intentados y no se ha extraído ninguno. "
+                         "Lee el primer [ERROR] de arriba: suele ser un problema de acceso al modelo en Bedrock.")
 
 
 if __name__ == "__main__":
