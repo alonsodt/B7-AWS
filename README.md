@@ -9,9 +9,9 @@ Toda la infraestructura se define con **Terraform** y se despliega desde **GitHu
 
 ## Integrantes
 
-- Alonso _(apellidos)_
-- Pietro _(apellidos)_
-- Raúl _(apellidos)_
+- Alonso Díaz
+- Piettro Rodrigues
+- Raúl Rodríguez
 
 ## URLs
 
