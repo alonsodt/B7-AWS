@@ -17,9 +17,9 @@ Marcad cada paso y apuntad en la bitácora de [ESTADO.md](../ESTADO.md) quién l
       **eu-west-1 (Irlanda)** — selector arriba a la derecha.
 - [ ] **A2. Alerta de presupuesto** (lo primero): *Billing and Cost Management → Budgets → Create budget →
       Use a template → Monthly cost budget*, por ejemplo **20 $**, con vuestro email. Así AWS avisa si algo se dispara.
-- [ ] **A3. Comprobar el modelo de Bedrock**: *Amazon Bedrock → Model catalog → Claude Haiku 4.5*. Si pide
-      rellenar el formulario de caso de uso de Anthropic (solo la primera vez), rellenadlo. En *Playground* podéis
-      probar que responde.
+- [ ] **A3. Comprobar el modelo de Bedrock**: *Amazon Bedrock → Playground → Kimi K3.1* y escribir «Hola».
+      Usamos Kimi porque los modelos de Anthropic (Claude) exigen una tarjeta en la cuenta (AWS Marketplace) y el
+      formulario de caso de uso de Anthropic (D-014). El ID que usa el código es `global.moonshotai.kimi-k3.1`.
 - [ ] **A4. Arranque (bootstrap)**: abrir **CloudShell** (icono `>_` arriba a la derecha; ya tiene vuestros permisos,
       no hace falta ninguna clave), subir el fichero [`infra/bootstrap/bootstrap.sh`](../infra/bootstrap/bootstrap.sh)
       (*Actions → Upload file*) y ejecutar:

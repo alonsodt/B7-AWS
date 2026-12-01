@@ -41,5 +41,5 @@ Si 3, 4 o 5 detectan algo, el KID se marca `revisar = TRUE` y la app lo enseña.
 
 ## Pasos previos en AWS
 
-- Comprobar en la consola de Bedrock (eu-west-1) que Claude Haiku 4.5 está disponible (la primera vez Anthropic
-  pide un formulario de caso de uso). Ver [docs/pasos-manuales.md](../docs/pasos-manuales.md).
+- Comprobar en el Playground de Bedrock (eu-west-1) que **Kimi K3.1** responde. Por qué Kimi y no Claude: D-014.
+  Ver [docs/pasos-manuales.md](../docs/pasos-manuales.md).

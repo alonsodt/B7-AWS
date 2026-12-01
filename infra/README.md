@@ -50,7 +50,7 @@ Para probar Terraform en local (opcional): `terraform init -backend=false && ter
 | Aurora Serverless v2 | céntimos/día si está pausada; ~0,15 $/h mientras se usa | se pausa sola a los 30 min |
 | Lambda + Function URL | ~0 (capa gratuita) | |
 | S3, ECR, CloudWatch | céntimos | |
-| Bedrock (27 KID con Haiku) | < 1 $ por ejecución completa | solo se paga lo que se extrae; no se repite |
+| Bedrock (49 KID con Kimi K3.1) | < 1 $ por ejecución completa | solo se paga lo que se extrae; no se repite |
 
 Total estimado para una semana de práctica: **~10 $**. Con la alerta de presupuesto (paso A2) estáis cubiertos.
 

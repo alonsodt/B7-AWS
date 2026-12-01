@@ -9,6 +9,23 @@ que no estaba en la conversación. Cada una dice qué alternativa descartamos: e
 
 ---
 
+## D-014 · Modelo de extracción: Kimi K3.1 en lugar de Claude Haiku 4.5 · 2026-12-01 · _decidida_
+
+- **Contexto:** queríamos Claude Haiku 4.5 (Anthropic). Opus 5.5 y Haiku 5.5 no estaban disponibles en la cuenta
+  («not available for this account»). Haiku 4.5 sí, pero al llamarlo por API: (1) pedía el formulario de caso de uso
+  de Anthropic (lo rellenamos) y (2) después falló con `INVALID_PAYMENT_INSTRUMENT`: los modelos de Anthropic se
+  contratan a través de **AWS Marketplace**, que exige una tarjeta en la cuenta aunque haya créditos.
+- **Decisión:** **Kimi K3.1** (Moonshot AI), perfil `global.moonshotai.kimi-k3.1`. AWS lo sirve directamente (sin
+  Marketplace) y se paga con los créditos del máster. Como no acepta PDF, le enviamos el **texto** del PDF (`pypdf`),
+  igual que en el taller. Claude sigue funcionando con `--modelo` (a Claude se le envía el PDF entero).
+- **Por qué:** no queríamos poner una tarjeta personal en una cuenta de prácticas, y Kimi cumple todos los requisitos
+  (salida estructurada incluida). Primera prueba (2 KID de Azvalor): valores iguales a la revisión manual, todas las
+  evidencias encontradas en el PDF, ~6 s por KID.
+- **Lo que aprendimos (límites reales):** Kimi K3.1 solo existe con el prefijo `global.`; es un modelo que «razona»
+  y **no admite `temperature`** (lo quitamos); su razonamiento hace que escriba más tokens de los que lee.
+- **Alternativas descartadas:** poner una tarjeta (cargo real fuera de los créditos); usar la cuenta de otro compañero
+  (redesplegar todo a un día de la entrega); Amazon Nova Pro (no admite salida estructurada).
+
 ## D-013 · Cada dato extraído va con su «evidencia» (la frase del PDF), y la comprobamos · 2026-11-30 · _decidida_
 
 - **Contexto:** en el taller del 19/11 el profesor insistió en pedir al modelo, además de cada dato, el fragmento
@@ -51,10 +68,10 @@ que no estaba en la conversación. Cada una dice qué alternativa descartamos: e
 
 - **Contexto:** el enunciado permite «esquema JSON o herramientas en modo estricto», y prohíbe pedir JSON en el prompt.
 - **Decisión:** pasamos `ESQUEMA_KID` en `outputConfig.textFormat` (`type: json_schema`) de la Converse API.
-  Modelo por defecto: Claude Haiku 4.5 vía perfil de inferencia europeo (`eu.anthropic.claude-haiku-4-5-...`).
+  Modelo: ver D-014 (Kimi K3.1; al principio era Claude Haiku 4.5).
 - **Por qué:** es la forma más directa: el modelo responde con el JSON y Bedrock garantiza que cumple el esquema.
   Con *tools* estrictas hay que definir una herramienta «falsa» y forzar al modelo a llamarla: funciona igual, pero
-  es un rodeo más difícil de explicar. Haiku: barato y rápido para leer documentos de 3 páginas.
+  es un rodeo más difícil de explicar.
 - **Lo que aprendimos:** Bedrock no admite `minimum`/`maximum` en el esquema → el rango del SRI se valida en Python.
   Y la primera llamada con un esquema nuevo tarda (Bedrock lo «compila»), por eso el timeout es de 300 s.
 

@@ -41,7 +41,7 @@ flowchart LR
 |---|---|---|
 | Captura | Python + requests + BeautifulSoup, comprobador propio de `robots.txt` | [`scraper/`](scraper/) |
 | Almacenamiento | S3 privado: `kid/<fuente>/<sha256>.pdf` + metadatos + manifiestos JSONL | [`scraper/almacen.py`](scraper/almacen.py) |
-| Extracción | Bedrock Converse API con `outputConfig` (esquema JSON), Claude Haiku 4.5 | [`extraccion/`](extraccion/) |
+| Extracción | Bedrock Converse API con `outputConfig` (esquema JSON), Kimi K3.1 (D-014) | [`extraccion/`](extraccion/) |
 | Base de datos | Aurora PostgreSQL Serverless v2 (0-2 ACU, auto-pausa) + RDS Data API | [`base_datos/`](base_datos/) |
 | API | FastAPI en Lambda (Mangum) con Function URL, solo lectura | [`api/`](api/) |
 | Visualización | Streamlit en ECS Express Mode, con interpretación de cada gráfico | [`app/`](app/) |

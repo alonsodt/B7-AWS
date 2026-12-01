@@ -39,10 +39,12 @@ from extraccion.esquema_kid import ESQUEMA_BEDROCK, validar_kid, verificar_evide
 from scraper.almacen import desde_metadatos_s3
 from dotenv import load_dotenv
 
-# Modelo por defecto: Claude Haiku 4.5 a través del "perfil de inferencia" europeo (prefijo "eu.").
-# Un perfil de inferencia reparte las peticiones entre varias regiones de la UE (más capacidad),
-# sin que los datos salgan de Europa. Se puede cambiar con la variable BEDROCK_MODEL_ID o --modelo.
-MODELO_POR_DEFECTO = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+# Modelo por defecto: Kimi K3.1 (Moonshot AI) a través del "perfil de inferencia" global (prefijo
+# "global."): Bedrock solo lo ofrece así, y reparte las peticiones entre regiones de todo el mundo.
+# Por qué Kimi y no Claude: los modelos de Anthropic se contratan por AWS Marketplace, que exige una
+# tarjeta en la cuenta; Kimi lo sirve AWS directamente y se paga con los créditos (ver D-014).
+# Se puede cambiar con la variable BEDROCK_MODEL_ID o --modelo (p. ej. "eu.anthropic.claude-haiku-4-5-20251001-v1:0").
+MODELO_POR_DEFECTO = "global.moonshotai.kimi-k3.1"
 
 # Instrucciones para el modelo ("system prompt"). Fíjate en que NO hablan del formato de salida:
 # de eso se encarga el esquema. Aquí solo explicamos QUÉ buscar y las reglas de negocio.
@@ -296,8 +298,9 @@ def main():
         print(f"Tokens: {tokens_entrada} de entrada y {tokens_salida} de salida "
               f"(media por KID: {tokens_entrada // procesados} / {tokens_salida // procesados})")
         print(f"Tiempo medio por KID: {segundos_total / procesados:.1f} s")
-        print("-> Cada KID 'cuesta' sobre todo tokens de ENTRADA (el modelo tiene que leer el PDF entero);")
-        print("   la respuesta son solo 10 campos, por eso los tokens de salida son muy pocos.")
+        print("-> Tokens de ENTRADA = lo que lee el modelo (el KID). Tokens de SALIDA = lo que escribe: los 10")
+        print("   campos con sus evidencias y, si el modelo 'razona' antes de responder (como Kimi), también ese")
+        print("   razonamiento. Por eso con Kimi puede haber más tokens de salida que de entrada.")
     if con_avisos:
         print("-> Los KID con avisos hay que revisarlos a mano antes de fiarse de ellos.")
     # Si TODO ha fallado, terminamos con error para que el workflow salga en rojo y se note
