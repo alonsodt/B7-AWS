@@ -107,10 +107,12 @@ def extraer_de_pdf(cliente, modelo: str, contenido_pdf: bytes, texto_pdf: str | 
                 {"text": "Extrae los campos de este KID."},
             ],
         }],
-        # temperature 0 = respuestas lo más deterministas posible (misma entrada -> misma salida).
         # maxTokens: de sobra para 10 campos + 10 evidencias. Si se quedara corto, el JSON saldría cortado.
         # (8000 por si el modelo "razona" antes de responder: ese razonamiento también gasta tokens)
-        inferenceConfig={"maxTokens": 8000, "temperature": 0},
+        # NO fijamos "temperature" (la aleatoriedad): los modelos que razonan, como Kimi K3.1, la
+        # rechazan ("This model doesn't support the temperature field"). La salida estructurada ya
+        # obliga al formato, y la evaluación mide si los VALORES son correctos.
+        inferenceConfig={"maxTokens": 8000},
         # ⭐ SALIDA ESTRUCTURADA: el esquema va aquí (como texto JSON), no en el prompt.
         outputConfig={
             "textFormat": {
@@ -302,7 +304,7 @@ def main():
     # (si no, GitHub lo marcaría en verde aunque no se haya extraído nada).
     if fallidos and not procesados:
         raise SystemExit(f"ERROR: han fallado los {fallidos} PDF intentados y no se ha extraído ninguno. "
-                         "Lee el primer [ERROR] de arriba: suele ser un problema de acceso al modelo en Bedrock.")
+                         "Lee el primer [ERROR] de arriba: suele ser falta de acceso al modelo o un parámetro que no admite.")
 
 
 if __name__ == "__main__":
