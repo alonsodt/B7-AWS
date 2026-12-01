@@ -93,6 +93,9 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 
 _Lo más nuevo arriba. Formato: `AAAA-MM-DD · persona · qué se hizo → qué queda`._
 
+- 2026-12-01 · Alonso (+Claude) · Retoques de la app: nombres cortos de gestora (Azvalor / Bestinver / Cobas) en
+  filtros, tabla y gráficos (el nombre completo sigue en la ficha y en la BD) y «—» en vez de «None» en la columna
+  Clase → revisar la app desplegada.
 - 2026-12-01 · Raúl (+Claude) · Actualiza `docs/presentacion.md` (Bestinver incluida, 49 KID, precisión real) y los
   riesgos de este fichero → verificar `verdad_manual.csv`, apellidos en el README, entregar el 02/12.
 

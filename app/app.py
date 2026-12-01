@@ -53,6 +53,30 @@ if fondos.empty:
     st.warning("La base de datos todavía no tiene KID cargados. Ejecuta el pipeline (captura → extracción → carga).")
     st.stop()
 
+
+def nombre_corto_gestora(nombre_completo):
+    """
+    Devuelve un nombre corto y homogéneo para la gestora («Bestinver» en vez de «BESTINVER GESTION S.A., SGIIC»).
+
+    Por qué: el modelo copia el nombre tal cual sale en cada KID, y cada gestora lo escribe a su manera
+    (mayúsculas, «S.G.I.I.C.», etc.). Son nombres largos que se cortan en los filtros y en las leyendas.
+    Solo cambiamos cómo se MUESTRA: en la base de datos sigue el nombre original del KID.
+
+    Parámetros: nombre_completo (str o None) tal como viene de la API.
+    Devuelve: el nombre corto, o el original si no es una gestora conocida.
+    """
+    if not nombre_completo:
+        return "¿?"
+    for clave, corto in [("azvalor", "Azvalor"), ("bestinver", "Bestinver"), ("cobas", "Cobas")]:
+        if clave in nombre_completo.lower():
+            return corto
+    return nombre_completo   # gestora nueva: la dejamos como venga
+
+
+# Guardamos el nombre completo (para la ficha) y usamos el corto en el resto de la app
+fondos["gestora_completa"] = fondos["gestora"]
+fondos["gestora"] = fondos["gestora"].apply(nombre_corto_gestora)
+
 # Etiqueta legible para cada clase: "Cobas Internacional FI · Clase A (ES0119199034)"
 fondos["etiqueta"] = (fondos["nombre_producto"].fillna("¿?") + " · " + fondos["nombre_clase"].fillna("clase única")
                       + " (" + fondos["isin"] + ")")
@@ -92,8 +116,12 @@ pestana_tabla, pestana_graficos, pestana_ficha, pestana_como = st.tabs(
 # 4) Tabla
 # ---------------------------------------------------------------------------
 with pestana_tabla:
+    # Copia solo para mostrar: un vacío (null) se vería como «None», que es jerga de Python.
+    # Lo mostramos como «—», igual que en la ficha. Los datos originales no se tocan.
+    tabla = filtrados.copy()
+    tabla["nombre_clase"] = tabla["nombre_clase"].fillna("—")
     st.dataframe(
-        filtrados[["isin", "nombre_producto", "nombre_clase", "gestora", "sri", "periodo_mantenimiento_anios",
+        tabla[["isin", "nombre_producto", "nombre_clase", "gestora", "sri", "periodo_mantenimiento_anios",
                    "gastos_corrientes_pct", "costes_entrada_pct", "costes_salida_pct", "fecha_documento",
                    "revisar", "url_pdf"]],
         hide_index=True,
@@ -220,7 +248,7 @@ with pestana_ficha:
     fila = fondos[fondos["etiqueta"] == eleccion].iloc[0]
 
     st.subheader(f"{fila['nombre_producto']} — {fila['nombre_clase'] or 'clase única'}")
-    st.write(f"**ISIN:** {fila['isin']} · **Gestora:** {fila['gestora']} · **Fecha del KID:** {fila['fecha_documento'] or '—'}")
+    st.write(f"**ISIN:** {fila['isin']} · **Gestora:** {fila['gestora_completa']} · **Fecha del KID:** {fila['fecha_documento'] or '—'}")
 
     def mostrar(valor, sufijo=""):
         """Muestra un número o '—' si no aparece en el KID."""
