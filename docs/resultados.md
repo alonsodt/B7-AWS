@@ -1,8 +1,8 @@
 # Resultados e interpretación
 
 > Cada número va acompañado de una frase que explica qué significa, en lenguaje sencillo.
-> Estado: **captura ✅ (datos reales del 30/11/2026)** · extracción, carga y evaluación ⏳ (se rellenan al
-> ejecutar el workflow `pipeline` en AWS; ver al final qué copiar de su *Summary*).
+> Estado: **captura ✅ (30/11/2026) · extracción ✅ · carga ✅ (01/12/2026, 49 KID con Kimi K3.1)** ·
+> precisión 🟡 (100 % en 8 KID frente a un borrador de revisión manual aún sin verificar por el grupo).
 
 ---
 
@@ -12,8 +12,8 @@
 |---|---:|---:|---:|---:|
 | Azvalor | 5 | 5 | 0 | 0 |
 | Cobas AM | 22 | 22 | 0 | 0 |
-| Bestinver | 22 | 0 | 22 | 0 |
-| **Total** | **49** | **27** | **22** | **0** |
+| Bestinver | 22 | 22 | 0 | 0 |
+| **Total** | **49** | **49** | **0** | **0** |
 
 Peticiones HTTP: 65 (Azvalor + Cobas) + 24 (Bestinver), con 2 segundos de pausa entre cada una.
 
@@ -67,51 +67,64 @@ Clase A, Renta y Selección Clase D). Ya solo esta revisión nos enseñó cosas 
 
 ---
 
-## 3. Extracción con Bedrock (fase 3) — ⏳ pendiente de ejecutar en AWS
-
-Copiar aquí el bloque «RESUMEN» de la fase *extraccion* del Summary del workflow `pipeline`.
+## 3. Extracción con Bedrock (fase 3) — ✅ ejecutada el 2026-12-01 con Kimi K3.1
 
 | Métrica | Valor | Qué significa |
 |---|---|---|
-| KID procesados | _…_ | Debería ser 27 |
-| Con avisos de validación | _…_ | KID marcados para revisar (campo vacío, valor fuera de rango, ISIN distinto al de la web) |
-| Tokens de entrada / salida por KID | _… / …_ | Casi todo es entrada: el modelo «lee» un PDF de 3-8 páginas y «escribe» solo 10 campos |
-| Tiempo medio por KID | _… s_ | La primera llamada tarda más (Bedrock compila el esquema) |
-| Coste aproximado | _… $_ | tokens × precio del modelo (ver la página de precios de Bedrock) |
+| KID procesados | **49 de 49** (2 en la prueba + 47) | Ningún fallo: el esquema y las evidencias funcionan con los 3 formatos de KID |
+| Con avisos de validación | **0** | Ningún campo imprescindible vacío, ningún valor fuera de rango, ningún ISIN distinto al de la web y **todas las evidencias encontradas en el PDF** |
+| Tokens de entrada / salida por KID | **1.420 / 2.015** (media) | Kimi escribe *más* de lo que lee: además de los 10 campos y sus evidencias, «razona» antes de responder, y ese razonamiento también cuenta (y se paga) |
+| Tiempo medio por KID | **7,0 s** | 49 KID en unos 6 minutos. Los de Cobas (más largos) tardan ~9 s; los de Bestinver ~5 s |
+| Coste | **céntimos** (≈ 70.000 tokens de entrada y 98.000 de salida en total) | Se paga con los créditos del máster. El importe exacto se ve en *Billing* al día siguiente |
 
-**Qué mirar al interpretarlo:** si el ISIN extraído coincide con el que mostraba la web (lo comprobamos
-automáticamente, es una validación «gratis»); y si los campos opcionales (clase) salen vacíos donde deben
-(Azvalor no tiene clases).
+**Cómo llegamos aquí (dificultades reales, D-014):** con Claude Haiku 4.5 Bedrock pidió primero el formulario de
+caso de uso de Anthropic y después rechazó la llamada por `INVALID_PAYMENT_INSTRUMENT` (Claude se contrata por AWS
+Marketplace, que exige tarjeta). Pasamos a **Kimi K3.1**, que AWS sirve directamente. Por el camino descubrimos
+tres límites que no salían en ningún tutorial: máximo **16 campos `null`** en el esquema, Kimi **no admite
+`temperature`**, y solo existe con el prefijo **`global.`**.
 
----
-
-## 4. Precisión frente a la revisión manual — ⏳ pendiente
-
-Copiar aquí la tabla de la fase *evaluacion* del Summary del workflow `pipeline`.
-
-| Campo | Aciertos / 8 | % | Comentario |
-|---|---|---|---|
-| isin | | | |
-| nombre_producto | | | |
-| nombre_clase | | | |
-| gestora | | | |
-| fecha_documento | | | |
-| sri | | | |
-| periodo_mantenimiento_anios | | | |
-| gastos_corrientes_pct | | | ¿confunde gastos corrientes con costes de operación? |
-| costes_entrada_pct | | | |
-| costes_salida_pct | | | campo ambiguo (ver sección 2) |
-
-**Cómo leerlo:** con 8 KID, cada fallo resta 12,5 puntos. Un 87 % significa «falló en 1 de 8». Lo valioso no es
-el número sino **entender cada error**: ¿es del modelo, de un PDF raro, o de nuestra tabla manual?
+**Límite:** 0 avisos no garantiza 0 errores: un valor puede tener una evidencia real y aun así ser el dato
+equivocado (p. ej. coger una fila vecina de una tabla). Por eso medimos la precisión en la sección 4.
 
 ---
 
-## 5. Carga en la base de datos (fase 4) — ⏳ pendiente
+## 4. Precisión frente a la revisión manual — 🟡 resultado provisional (revisión aún sin verificar)
 
-Copiar el bloque de la fase *carga*. **Prueba de «sin duplicados» para la exposición:** lanzar el workflow
-`pipeline` dos veces. En la segunda, la captura dirá `ya_existia`, la extracción «ya estaban: 27» y la carga
-«insertadas: 0 | actualizadas: 27», con el mismo número de filas antes y después.
+Comparación de los 8 KID del borrador de revisión manual con lo que devuelve la API (2026-12-01):
+
+| Campo | Aciertos / 8 | % |
+|---|---|---|
+| isin, nombre_producto, nombre_clase, gestora, fecha_documento | 8 / 8 cada uno | 100 % |
+| sri, periodo_mantenimiento_anios | 8 / 8 cada uno | 100 % |
+| gastos_corrientes_pct | 8 / 8 | 100 % |
+| costes_entrada_pct, costes_salida_pct | 8 / 8 cada uno | 100 % |
+| **Total** | **80 / 80** | **100 %** |
+
+**Qué significa:** en los 8 KID revisados el modelo no ha fallado ningún campo. En particular acierta el
+**1,11 %** de gastos de Cobas Internacional A, justo el caso en que la extracción de texto clásica se equivocaba
+(0,13 %, ver sección 2): Kimi lee la tabla en su contexto aunque le llegue como texto.
+
+**Por qué es provisional y no hay que venderlo como «100 % de precisión»:**
+1. La revisión manual es un **borrador hecho con ayuda de Claude**: hasta que el grupo la verifique abriendo los
+   PDF, estamos comparando una IA con otra.
+2. **8 KID es muy poco**: con esta muestra solo podemos decir que la precisión es alta, no que sea perfecta.
+   Ninguno es de Bestinver (añadir 2-3 de Bestinver a la revisión sería lo ideal).
+3. Al subir la tabla verificada a S3 (`evaluacion/verdad_manual.csv`), el workflow `pipeline` repite este
+   cálculo solo y lo muestra en su *Summary*.
+
+---
+
+## 5. Carga en la base de datos (fase 4) — ✅ ejecutada el 2026-12-01
+
+| | documentos | kid |
+|---|---:|---:|
+| Antes de la prueba con 2 KID | 0 | 0 |
+| Después de la prueba | 2 | 2 |
+| Después de la ejecución completa | **49** | **49** |
+
+**Prueba de «sin duplicados»:** en la ejecución completa, los 2 KID de la prueba aparecieron como «ya estaban» en
+la extracción y como «actualizadas: 2» en la carga (no «insertadas»): la base de datos pasó de 2 a 49 filas, no a 51.
+Es el *upsert* por huella SHA-256 funcionando (D-003). La base de datos estaba en pausa y tardó unos 10 s en despertar.
 
 ---
 
@@ -120,11 +133,16 @@ Copiar el bloque de la fase *carga*. **Prueba de «sin duplicados» para la expo
 La app calcula estas interpretaciones sola con los datos reales (pestaña «Gráficos e interpretación»).
 Apuntar aquí las conclusiones para la exposición:
 
-- **Riesgo:** _(p. ej. «la mayoría de clases tiene SRI 4-5: son fondos de renta variable; Azvalor Capital y
-  Cobas Renta, más conservadores, tienen SRI 2-3»)_
-- **Gastos:** _(rango de gastos corrientes y cuánto supone en euros sobre 10.000 €)_
-- **Clases de un mismo fondo:** _(comparar los gastos de las clases A, B, C y D de un mismo fondo de Cobas:
-  invierten en lo mismo, solo cambia el coste. Dato ya revisado: Cobas Internacional Clase A = 1,11 %)_
-- **Riesgo vs gastos:** _(correlación y su lectura)_
+- **Riesgo:** el SRI más habitual es **4** (30 de 49 clases). 5 clases tienen SRI 5 (3 de Azvalor y Bestinver
+  Consumo Global y Latam) y 11 están en 1-2 (fondos de renta fija y monetarios de Bestinver, Azvalor Capital).
+  Lectura: son sobre todo fondos de acciones, que suben y bajan más; un SRI alto no es «peor fondo».
+- **Gastos:** del **0,20 %** (Bestinver Corto Plazo, clase B) al **2,31 %** (Azvalor Managers). Sobre 10.000 €
+  invertidos, esa diferencia son **~211 € al año**, y año tras año se acumula.
+- **Clases de un mismo fondo:** Cobas Internacional tiene 4 clases que invierten exactamente en lo mismo, pero
+  cuestan 1,11 % (A), 1,37 % (B), 1,62 % (C) y 1,87 % (D). Mismo fondo y mismo riesgo (SRI 4); entre la A y la D
+  hay **76 € al año por cada 10.000 €**. Elegir bien la clase importa tanto como elegir el fondo.
+- **Riesgo vs gastos:** correlación de **0,81**: en nuestra muestra, los fondos con más riesgo (renta variable)
+  cobran más que los de menos riesgo (renta fija). Tiene sentido: gestionar acciones cuesta más.
 
-> Límite de nuestras conclusiones: 27 clases de 2 gestoras «value» españolas **no representan al mercado**.
+> Límite de nuestras conclusiones: 49 clases de 3 gestoras «value» españolas **no representan al mercado**,
+> y muchas clases son del mismo fondo (no son 49 observaciones independientes).

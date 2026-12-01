@@ -90,7 +90,8 @@ python -m extraccion.extraer --max 2 && python -m base_datos.cargar
 ## Resultados
 
 Interpretados en [docs/resultados.md](docs/resultados.md). Captura real (30/11/2026): 49 KID encontrados y
-descargados (Azvalor 5, Cobas 22, Bestinver 22), 0 errores.
+descargados (Azvalor 5, Cobas 22, Bestinver 22), 0 errores. Extracción (01/12/2026, Kimi K3.1): 49/49 KID, 0 avisos,
+~7 s por KID; precisión provisional 100 % (80/80 campos) en 8 KID revisados a mano.
 
 ## Ampliaciones implementadas
 

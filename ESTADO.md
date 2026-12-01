@@ -7,9 +7,9 @@
 
 ## En una frase
 
-**Desplegado en AWS el 30/11** (API y app responden, URLs en el README), **pero la base de datos está vacía**.
-Falta: ejecutar el pipeline (primero `max_extraer = 2`, luego todos) → revisar la precisión → rellenar
-resultados y ensayar. Infraestructura encendida (~2 €/día): **destruir después de la exposición del jueves**. Todo explicado en [docs/pasos-manuales.md](docs/pasos-manuales.md).
+**Funcionando de principio a fin en AWS**: 49 KID de 3 gestoras extraídos con Kimi K3.1 (D-014), cargados en
+PostgreSQL y visibles en la API y la app (URLs en el README). Falta: **verificar la revisión manual** y subirla a
+S3 → apellidos en el README → **entregar el 02/12 antes de las 23:59** → ensayar. Infraestructura encendida (~2 €/día): **destruir después de la exposición del jueves**. Todo explicado en [docs/pasos-manuales.md](docs/pasos-manuales.md).
 
 > ⚠️ **El repositorio es PÚBLICO.** Antes de tu primer commit lee [docs/seguridad.md](docs/seguridad.md):
 > nada de claves, `.env`, `*.tfstate` ni datos de los KID en Git.
@@ -94,6 +94,11 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 
 _Lo más nuevo arriba. Formato: `AAAA-MM-DD · persona · qué se hizo → qué queda`._
 
+- 2026-12-01 · Alonso (+Claude) · **Pipeline completo en AWS**: 49/49 KID extraídos, 0 avisos, 49 filas en la BD
+  (la prueba con 2 + 47; los 2 primeros no se duplicaron). Precisión provisional 80/80 campos en 8 KID (borrador).
+  Claude Haiku exigía tarjeta (Marketplace) → **Kimi K3.1** (D-014). Arreglos: máx. 16 campos `null` en el esquema,
+  sin `temperature`, `--max` cuenta intentos. Resultados interpretados en docs/resultados.md
+  → verificar verdad_manual.csv (2-3 KID cada uno, mejor alguno de Bestinver) y subirla a S3.
 - 2026-11-30 · Alonso (+Claude) · **Desplegado en AWS** (workflow `desplegar` en verde, ~9 min). Primer intento fallido:
   GitHub usa ahora la identidad «inmutable» con IDs (`repo:usuario@ID/repo@ID:...`) y el rol solo aceptaba la antigua
   → `bootstrap.sh` acepta las dos (D-009). API `/health` OK y conectada a la BD (vacía); app HTTP 200.
