@@ -32,7 +32,7 @@ Peticiones HTTP: 65 (Azvalor + Cobas) + 24 (Bestinver), con 2 segundos de pausa 
 - **Repetir la captura no duplica nada:** los PDF se guardan con su huella SHA-256 como nombre; en una segunda
   ejecución aparecen como `ya_existia`.
 
-**Dificultades que encontramos (material para la exposición):**
+**Dificultades que encontramos :**
 
 1. En Bestinver el texto «Datos Fundamentales» está dentro de un `<span>` dentro del enlace, y
    `find("a", string=...)` de BeautifulSoup no lo encontraba → buscamos por el texto visible completo del enlace.
@@ -136,7 +136,7 @@ Es el *upsert* por huella SHA-256 funcionando (D-003). La base de datos estaba e
 ## 6. Lo que dicen los datos (fase 6)
 
 La app calcula estas interpretaciones sola con los datos reales (pestaña «Gráficos e interpretación»).
-Apuntar aquí las conclusiones para la exposición:
+Conclusiones principales:
 
 - **Riesgo:** el SRI más habitual es **4** (30 de 49 clases). 5 clases tienen SRI 5 (3 de Azvalor y Bestinver
   Consumo Global y Latam) y 11 están en 1-2 (fondos de renta fija y monetarios de Bestinver, Azvalor Capital).

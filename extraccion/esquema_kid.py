@@ -15,8 +15,7 @@ Este esquema lo usan TODAS las piezas del proyecto, así que es la "fuente de ve
   2. Base de datos: las columnas de la tabla `kid` (base_datos/schema.sql) siguen estos campos.
   3. API y app: devuelven / muestran estos mismos campos.
 
-⚠️  Si cambias algo aquí (añadir, renombrar o quitar un campo), AVISA al grupo y apúntalo
-    en ESTADO.md, porque probablemente haya que tocar también la base de datos, la API y la app.
+⚠️  Si cambias algo aquí (añadir, renombrar o quitar un campo), AVISA al grupo, porque probablemente haya que tocar también la base de datos, la API y la app.
 
 ¿Qué es JSON Schema?
 --------------------

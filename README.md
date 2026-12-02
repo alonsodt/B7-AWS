@@ -111,9 +111,7 @@ Detalle en [docs/seguridad.md](docs/seguridad.md).
 ## Estructura del repositorio
 
 ```
-├── CLAUDE.md            Normas para trabajar en el repo (personas y asistentes de IA)
-├── ESTADO.md            Estado, reparto, decisiones pendientes y bitácora
-├── docs/                Enunciado, arquitectura, decisiones, resultados, presentación, glosario, seguridad, pasos manuales
+├── docs/                Arquitectura, decisiones, resultados, glosario, seguridad y pasos manuales
 ├── scraper/             Fases 1-2: captura de KIDs → S3 + manifiesto
 ├── extraccion/          Fase 3: Bedrock con salida estructurada + evaluación de precisión
 ├── base_datos/          Fase 4: esquema SQL, Data API y carga sin duplicados

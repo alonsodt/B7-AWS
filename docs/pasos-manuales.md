@@ -2,12 +2,9 @@
 
 Todo el pipeline está automatizado, pero **hay cosas que tiene que hacer una persona a mano**: unas por el
 problema del «huevo y la gallina» (hay que dar permiso a GitHub antes de que GitHub pueda hacer nada), otras
-porque son decisiones, revisiones o la entrega. Un asistente de IA puede guiaros, pero **no** debe introducir
-credenciales, aceptar condiciones ni cambiar la configuración de la cuenta por vosotros.
+porque son decisiones o revisiones.
 
 Tiempo estimado de la parte AWS + GitHub: **~1 hora** (la mayor parte es esperar a que se cree la base de datos).
-
-Marcad cada paso y apuntad en la bitácora de [ESTADO.md](../ESTADO.md) quién lo hizo.
 
 ---
 
@@ -33,8 +30,7 @@ Marcad cada paso y apuntad en la bitácora de [ESTADO.md](../ESTADO.md) quién l
 - [ ] **B1.** En el repo: *Settings → Secrets and variables → Actions → pestaña **Variables** → New repository variable*.
       Crear las 3 que imprimió el bootstrap: `AWS_ROLE_ARN`, `AWS_REGION`, `TF_STATE_BUCKET`.
       Son **variables**, no *secrets*. **Nunca** crear `AWS_ACCESS_KEY_ID` ni `AWS_SECRET_ACCESS_KEY`.
-- [ ] **B2.** Invitar a Pietro y Raúl: *Settings → Collaborators → Add people*.
-- [ ] **B3.** (Recomendado) Proteger `main`: *Settings → Rules → New branch ruleset* → exigir pull request y que
+- [ ] **B2.** (Recomendado) Proteger `main`: *Settings → Rules → New branch ruleset* → exigir pull request y que
       pasen los checks `ci` y `secretos`.
 
 ## C. Desplegar (~25 min, casi todo esperar)
@@ -53,25 +49,19 @@ Marcad cada paso y apuntad en la bitácora de [ESTADO.md](../ESTADO.md) quién l
 - [ ] **D2. Todo:** volved a lanzarlo con `max_extraer` vacío. Procesa los 25 restantes (los 2 primeros ya
       estaban: no se repiten ni se pagan dos veces).
 - [ ] **D3. Prueba de «sin duplicados»:** lanzadlo una tercera vez. La carga debe decir
-      «insertadas: 0 | actualizadas: 49» y el mismo nº de filas antes y después. ¡Captura de pantalla para la exposición!
+      «insertadas: 0 | actualizadas: 49» y el mismo nº de filas antes y después.
 - [ ] **D4.** Abrid la app: ya debería mostrar los 49 KID con sus gráficos.
 
-## E. Revisión manual y precisión (~30 min, repartido entre los tres)
+## E. Revisión manual y precisión
 
-- [ ] **E1.** La tabla borrador está en `datos/evaluacion/verdad_manual.csv` del ordenador de Alonso (no está en
-      Git porque son datos de los KID). Pasadla al grupo por un canal privado.
-- [ ] **E2.** **Cada uno verifica 2-3 KID** abriendo el PDF (enlace en la app → pestaña «Ficha de un fondo») y
+- [ ] **E1.** La tabla `verdad_manual.csv` no está en Git porque son datos de los KID.
+- [ ] **E2.** **Verificar los KID de la tabla** abriendo el PDF (enlace en la app → pestaña «Ficha de un fondo») y
       comparando campo a campo. Corregid lo que haga falta y cambiad `revisado_por` por vuestro nombre.
 - [ ] **E3.** Subid la tabla a S3: consola → S3 → bucket `kid-b7-datos-...` → crear carpeta `evaluacion` →
       *Upload* `verdad_manual.csv`.
 - [ ] **E4.** Relanzad el workflow `pipeline` (no repite nada, solo evalúa). La tabla de precisión sale en el *Summary*.
 - [ ] **E5.** Copiad los resultados a [docs/resultados.md](resultados.md) **con vuestra interpretación**.
 
-## F. Entrega y exposición
+## F. Limpieza
 
-- [ ] **F1.** Completar el README: apellidos, URLs de la app y la API.
-- [ ] **F2.** **Entregar en el aula virtual** antes del **2/12/2026**: enlace al repo, URL de la app, URL de la API, nombres.
-- [ ] **F3.** Ensayar la exposición con [docs/presentacion.md](presentacion.md). Plan B por si falla la red:
-      capturas de la app y del workflow.
-- [ ] **F4.** 2 minutos antes de presentar: abrir la app (la base de datos se despierta en ~30 s).
-- [ ] **F5.** **Después de la exposición**, limpiar para no pagar: ver [infra/README.md](../infra/README.md#limpieza-al-acabar).
+- [ ] **F1.** Al terminar, limpiar para no pagar: ver [infra/README.md](../infra/README.md#limpieza-al-acabar).

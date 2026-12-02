@@ -54,3 +54,9 @@ Thumbs.db
 # --- Configuración local de vistas previas ---
 .claude/launch.json
 _api_falsa_tmp.py
+
+# --- Notas internas del grupo (solo en local) ---
+/ESTADO.md
+/CLAUDE.md
+/docs/presentacion.md
+/docs/enunciado-resumen.md

@@ -17,7 +17,7 @@ on:
         required: false
         default: ""
       modelo:
-        description: "Id del modelo de Bedrock (vacío = el de por defecto, Kimi K3.1: global.moonshotai.kimi-k3.1)"
+        description: "Id del modelo de Bedrock (vacío = Kimi K3.1: global.moonshotai.kimi-k3.1). Con otro modelo solo se extrae y evalúa, no se carga en la base de datos."
         required: false
         default: ""
   # Ampliación "alertas cuando cambia un KID": descomentando esto se ejecutaría cada lunes.
@@ -86,6 +86,8 @@ jobs:
           python -m extraccion.extraer $ARGUMENTOS | tee extraccion.log
 
       - name: 4) Carga en PostgreSQL (sin duplicados)
+        # Solo con el modelo por defecto: otro modelo sobrescribiría los datos que muestra la app
+        if: inputs.modelo == '' || inputs.modelo == 'global.moonshotai.kimi-k3.1'
         run: python -m base_datos.cargar | tee carga.log
 
       - name: 5) Evaluar la precisión (solo si hay revisión manual en S3)

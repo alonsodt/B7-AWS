@@ -65,12 +65,26 @@ def nombre_corto_gestora(nombre_completo):
     Parámetros: nombre_completo (str o None) tal como viene de la API.
     Devuelve: el nombre corto, o el original si no es una gestora conocida.
     """
-    if not nombre_completo:
+    if pd.isna(nombre_completo) or not nombre_completo:   # NaN cuenta como «verdadero»: se mira aparte
         return "¿?"
     for clave, corto in [("azvalor", "Azvalor"), ("bestinver", "Bestinver"), ("cobas", "Cobas")]:
         if clave in nombre_completo.lower():
             return corto
     return nombre_completo   # gestora nueva: la dejamos como venga
+
+
+def texto_o(valor: object, alternativa: str) -> object:
+    """
+    Devuelve el valor, o el texto alternativo si está vacío.
+
+    Por qué: pandas representa un hueco como NaN, que cuenta como «verdadero» y se vería como «nan».
+
+    Parámetros: valor (dato de una celda) y alternativa (texto a mostrar si falta).
+    Devuelve: el valor original, o la alternativa si es None, NaN o texto vacío.
+    """
+    if pd.isna(valor) or valor == "":
+        return alternativa
+    return valor
 
 
 # Guardamos el nombre completo (para la ficha) y usamos el corto en el resto de la app
@@ -247,8 +261,9 @@ with pestana_ficha:
     eleccion = st.selectbox("Elige una clase", fondos.sort_values("etiqueta")["etiqueta"])
     fila = fondos[fondos["etiqueta"] == eleccion].iloc[0]
 
-    st.subheader(f"{fila['nombre_producto']} — {fila['nombre_clase'] or 'clase única'}")
-    st.write(f"**ISIN:** {fila['isin']} · **Gestora:** {fila['gestora_completa']} · **Fecha del KID:** {fila['fecha_documento'] or '—'}")
+    st.subheader(f"{texto_o(fila['nombre_producto'], '¿?')} — {texto_o(fila['nombre_clase'], 'clase única')}")
+    st.write(f"**ISIN:** {fila['isin']} · **Gestora:** {texto_o(fila['gestora_completa'], '—')} · "
+             f"**Fecha del KID:** {texto_o(fila['fecha_documento'], '—')}")
 
     def mostrar(valor, sufijo=""):
         """Muestra un número o '—' si no aparece en el KID."""

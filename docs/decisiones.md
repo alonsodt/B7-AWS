@@ -1,11 +1,10 @@
 # Registro de decisiones
 
 El enunciado permite seguir la solución de referencia o cambiar piezas **siempre que se justifique**,
-y el README final debe explicar las decisiones. Aquí las vamos apuntando según las tomamos
-(así en la exposición tenemos la «reflexión sobre decisiones y dificultades» ya escrita).
+y el README final debe explicar las decisiones. Aquí las vamos apuntando según las tomamos.
 
 **Formato:** una entrada por decisión. Lo más nuevo arriba. Explicado de forma que lo entienda alguien
-que no estaba en la conversación. Cada una dice qué alternativa descartamos: es lo que suele preguntar el profesor.
+que no estaba en la conversación. Cada una dice qué alternativa descartamos.
 
 ---
 
