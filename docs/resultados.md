@@ -32,7 +32,7 @@ Peticiones HTTP: 65 (Azvalor + Cobas) + 24 (Bestinver), con 2 segundos de pausa 
 - **Repetir la captura no duplica nada:** los PDF se guardan con su huella SHA-256 como nombre; en una segunda
   ejecución aparecen como `ya_existia`.
 
-**Dificultades que encontramos :**
+**Dificultades que encontramos:**
 
 1. En Bestinver el texto «Datos Fundamentales» está dentro de un `<span>` dentro del enlace, y
    `find("a", string=...)` de BeautifulSoup no lo encontraba → buscamos por el texto visible completo del enlace.
@@ -116,6 +116,23 @@ Comparación de los 8 KID revisados a mano con lo que devuelve la API:
    en su *Summary*. **Comprobado el 02/12/2026** en AWS: «KID revisados a mano: 8 · TOTAL 80/80 (100 %)», el mismo
    resultado que en local. En esa ejecución no se extrajo nada nuevo (0 procesados, 49 ya estaban) y la carga
    actualizó las 49 filas sin crear ninguna (otra prueba de que no hay duplicados).
+
+### Comparación con otros modelos (02/12/2026)
+
+Los mismos 49 PDF, el mismo esquema y las mismas instrucciones. El segundo modelo solo extrae y se evalúa: la base
+de datos y la app siguen con Kimi.
+
+| Modelo | Aciertos (8 KID) | KID con avisos (de 49) | Tiempo medio por KID |
+|---|---|---|---|
+| Kimi K3.1 (`global.moonshotai.kimi-k3.1`) | **80 / 80 (100 %)** | 0 | 7,0 s |
+| Qwen3 32B (`qwen.qwen3-32b-v1:0`) | 77 / 80 (96 %) | 10 | 2,4 s |
+| gpt-oss 120B (`openai.gpt-oss-120b-1:0`) | no evaluable | no evaluable | no evaluable |
+
+- **Qwen es unas tres veces más rápido, pero falla más.** Sus 3 errores: escribe el texto «null» en lugar de dejar
+  vacía la clase (Azvalor Managers), da la fecha 2023-02-03 en vez de 2025-12-31 (Cobas Internacional A) y 0,4 % de
+  gastos en vez de 0,31 % (Cobas Renta).
+- **gpt-oss se descarta:** en la prueba con 2 KID la respuesta no llegó como JSON en ninguno de los dos.
+- **Conclusión:** se mantiene Kimi K3.1. La comparación es de una sola ejecución sobre 8 KID revisados.
 
 ---
 

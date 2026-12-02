@@ -97,8 +97,9 @@ descargados (Azvalor 5, Cobas 22, Bestinver 22), 0 errores. Extracción (01/12/2
 
 - ✅ **Precisión medida** con KID revisados a mano (`extraccion/evaluar.py`).
 - ✅ **Tests y validaciones en GitHub**: 24 tests (`pytest`), `terraform validate`, gitleaks.
-- 🟡 **Comparar modelos** (preparado, sin ejecutar con un segundo modelo): `pipeline` acepta otro `modelo`; cada modelo guarda sus extracciones en su carpeta
-  y `evaluar.py` las puntúa por separado.
+- ✅ **Comparar modelos**: Kimi K3.1 (80/80) frente a Qwen3 32B (77/80, tres veces más rápido); gpt-oss 120B no
+  devolvió el formato pedido. Detalle en [docs/resultados.md](docs/resultados.md). Con un modelo distinto del
+  principal, `pipeline` extrae y evalúa sin tocar la base de datos.
 - 🟡 **Alertas cuando cambia un KID**: un KID nuevo tiene otra huella y entra como documento nuevo; basta con
   activar el `schedule` comentado en `pipeline.yml` para revisarlo cada semana.
 
