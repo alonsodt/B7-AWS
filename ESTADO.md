@@ -1,6 +1,6 @@
 # ESTADO del proyecto
 
-> **Última actualización:** 2026-11-30 · **por:** Alonso
+> **Última actualización:** 2026-12-02 · **por:** Raúl
 >
 > Este fichero es el «tablero» del grupo. Léelo antes de empezar y actualízalo al terminar
 > (instrucciones en [CLAUDE.md §8](CLAUDE.md#8-al-terminar-una-tarea--actualiza-estadomd)).
@@ -8,8 +8,7 @@
 ## En una frase
 
 **Funcionando de principio a fin en AWS**: 49 KID de 3 gestoras extraídos con Kimi K3.1 (D-014), cargados en
-PostgreSQL y visibles en la API y la app (URLs en el README). Falta: **verificar la revisión manual** y subirla a
-S3 → apellidos en el README → **entregar el 02/12 antes de las 23:59** → ensayar. Infraestructura encendida (~2 €/día): **destruir después de la exposición del jueves**. Todo explicado en [docs/pasos-manuales.md](docs/pasos-manuales.md).
+PostgreSQL y visibles en la API y la app (URLs en el README). Revisión manual verificada (8/8) y subida a S3. Falta: **entregar el 02/12 antes de las 23:59** → ensayar. Infraestructura encendida (~2 €/día): **destruir después de la exposición del jueves**. Todo explicado en [docs/pasos-manuales.md](docs/pasos-manuales.md).
 
 > ⚠️ **El repositorio es PÚBLICO.** Antes de tu primer commit lee [docs/seguridad.md](docs/seguridad.md):
 > nada de claves, `.env`, `*.tfstate` ni datos de los KID en Git.
@@ -49,23 +48,23 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 | # | Fase | Tarea | Responsable | Estado |
 |---|---|---|---|---|
 | 0 | Organización | Repo, CLAUDE.md, ESTADO.md, seguridad, repo público | Alonso | ✅ |
-| 0 | Organización | Invitar a Pietro y Raúl | Alonso | ⬜ |
+| 0 | Organización | Invitar a Pietro y Raúl | Alonso | ✅ |
 | 1 | Captura | Inspección de las 3 webs y `robots.txt` | Alonso (+Claude) | ✅ |
 | 1 | Captura | Scrapers Azvalor, Cobas y Bestinver (`scraper/`) — probados en local: 49 KID | Alonso (+Claude) | ✅ |
-| 2 | Almacenamiento | Subida a S3 con metadatos + manifiesto `jsonl` | Alonso (+Claude) | ✅ código · ⬜ en AWS |
-| 3 | Extracción | Esquema + `extraer.py` (Converse + `outputConfig`) | Alonso (+Claude) | ✅ código · ⬜ en AWS |
-| 3 | Extracción | `evaluar.py` + borrador de revisión manual de 8 KID | Alonso (+Claude) | ✅ código · 🟡 verificar a mano |
-| 4 | Base de datos | `schema.sql`, `db.py` (Data API), `cargar.py` (upsert) | Alonso (+Claude) | ✅ código · ⬜ en AWS |
-| 5 | API | FastAPI + Mangum (`api/`) | Alonso (+Claude) | ✅ código · ⬜ en AWS |
-| 6 | App | Streamlit con interpretaciones + Dockerfile (`app/`) — probada en local con datos de prueba | Alonso (+Claude) | ✅ código · ⬜ en AWS |
+| 2 | Almacenamiento | Subida a S3 con metadatos + manifiesto `jsonl` | Alonso (+Claude) | ✅ |
+| 3 | Extracción | Esquema + `extraer.py` (Converse + `outputConfig`) | Alonso (+Claude) | ✅ |
+| 3 | Extracción | `evaluar.py` + revisión manual de 8 KID | Alonso (+Claude) | ✅ |
+| 4 | Base de datos | `schema.sql`, `db.py` (Data API), `cargar.py` (upsert) | Alonso (+Claude) | ✅ |
+| 5 | API | FastAPI + Mangum (`api/`) | Alonso (+Claude) | ✅ |
+| 6 | App | Streamlit con interpretaciones + Dockerfile (`app/`) — probada en local con datos de prueba | Alonso (+Claude) | ✅ |
 | 7 | IaC | Terraform completo (`infra/`), `terraform validate` OK | Alonso (+Claude) | ✅ |
 | 7 | IaC | Workflows `ci`, `desplegar`, `pipeline`, `destruir` | Alonso (+Claude) | ✅ (`ci` en verde) |
-| 7 | IaC | **Bootstrap en CloudShell + 3 variables en GitHub** ([pasos A-B](docs/pasos-manuales.md)) | | ⬜ **siguiente** |
-| 7 | IaC | Ejecutar `desplegar` ([paso C](docs/pasos-manuales.md#c-desplegar-25-min-casi-todo-esperar)) | | ⬜ |
-| 8 | Datos | Ejecutar `pipeline` (2 KID → todos → repetir para demostrar «sin duplicados») ([paso D](docs/pasos-manuales.md#d-ejecutar-el-pipeline-de-datos-10-min)) | | ⬜ |
-| 8 | Datos | Verificar la revisión manual, subirla a S3 y evaluar ([paso E](docs/pasos-manuales.md#e-revisión-manual-y-precisión-30-min-repartido-entre-los-tres)) | Todos | ⬜ |
-| 9 | Entrega | Rellenar `docs/resultados.md` (secciones 3-6) con la interpretación | | ⬜ |
-| 9 | Entrega | README: apellidos y URLs | | ⬜ |
+| 7 | IaC | Bootstrap en CloudShell + 3 variables en GitHub ([pasos A-B](docs/pasos-manuales.md)) | | ✅ |
+| 7 | IaC | Ejecutar `desplegar` ([paso C](docs/pasos-manuales.md#c-desplegar-25-min-casi-todo-esperar)) | | ✅ |
+| 8 | Datos | Ejecutar `pipeline` (2 KID → todos → repetir para demostrar «sin duplicados») ([paso D](docs/pasos-manuales.md#d-ejecutar-el-pipeline-de-datos-10-min)) | | ✅ |
+| 8 | Datos | Verificar la revisión manual, subirla a S3 y evaluar ([paso E](docs/pasos-manuales.md#e-revisión-manual-y-precisión-30-min-repartido-entre-los-tres)) | Todos | ✅ |
+| 9 | Entrega | Rellenar `docs/resultados.md` (secciones 3-6) con la interpretación | | ✅ |
+| 9 | Entrega | README: apellidos y URLs | | ✅ |
 | 9 | Entrega | Entregar en el aula virtual | | ⬜ |
 | 9 | Entrega | Ensayo de la exposición + capturas de plan B | Todos | ⬜ |
 | 9 | Entrega | `destruir` **después** de la exposición | | ⬜ |
@@ -93,6 +92,9 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 
 _Lo más nuevo arriba. Formato: `AAAA-MM-DD · persona · qué se hizo → qué queda`._
 
+- 2026-12-02 · Raúl (+Claude) · **Revisión manual completa (8/8)**: Alonso revisa los KID restantes, todo coincide, y
+  sube `verdad_manual.csv` a S3. Se corrigen textos desfasados (tests, nº de KID, tabla de fases)
+  → entregar (lo sube una sola persona) y ensayar.
 - 2026-12-01 · Alonso (+Claude) · Retoques de la app: nombres cortos de gestora (Azvalor / Bestinver / Cobas) en
   filtros, tabla y gráficos (el nombre completo sigue en la ficha y en la BD) y «—» en vez de «None» en la columna
   Clase → revisar la app desplegada.

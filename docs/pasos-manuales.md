@@ -53,8 +53,8 @@ Marcad cada paso y apuntad en la bitácora de [ESTADO.md](../ESTADO.md) quién l
 - [ ] **D2. Todo:** volved a lanzarlo con `max_extraer` vacío. Procesa los 25 restantes (los 2 primeros ya
       estaban: no se repiten ni se pagan dos veces).
 - [ ] **D3. Prueba de «sin duplicados»:** lanzadlo una tercera vez. La carga debe decir
-      «insertadas: 0 | actualizadas: 27» y el mismo nº de filas antes y después. ¡Captura de pantalla para la exposición!
-- [ ] **D4.** Abrid la app: ya debería mostrar los 27 KID con sus gráficos.
+      «insertadas: 0 | actualizadas: 49» y el mismo nº de filas antes y después. ¡Captura de pantalla para la exposición!
+- [ ] **D4.** Abrid la app: ya debería mostrar los 49 KID con sus gráficos.
 
 ## E. Revisión manual y precisión (~30 min, repartido entre los tres)
 

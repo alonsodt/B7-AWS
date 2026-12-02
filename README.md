@@ -81,7 +81,7 @@ Guía completa, paso a paso, en **[docs/pasos-manuales.md](docs/pasos-manuales.m
 ```bash
 python -m venv .venv && .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest                                         # 20 tests, sin AWS
+python -m pytest                                         # 24 tests, sin AWS
 python -m scraper.capturar --destino local               # descarga los KID a datos/ (ignorada por Git)
 # Con credenciales de AWS y el .env relleno (ver .env.example):
 python -m extraccion.extraer --max 2 && python -m base_datos.cargar
@@ -91,13 +91,13 @@ python -m extraccion.extraer --max 2 && python -m base_datos.cargar
 
 Interpretados en [docs/resultados.md](docs/resultados.md). Captura real (30/11/2026): 49 KID encontrados y
 descargados (Azvalor 5, Cobas 22, Bestinver 22), 0 errores. Extracción (01/12/2026, Kimi K3.1): 49/49 KID, 0 avisos,
-~7 s por KID; precisión provisional 100 % (80/80 campos) en 8 KID, de los que 3 están verificados a mano contra el PDF.
+~7 s por KID; precisión 100 % (80/80 campos) en 8 KID verificados a mano contra el PDF.
 
 ## Ampliaciones implementadas
 
 - ✅ **Precisión medida** con KID revisados a mano (`extraccion/evaluar.py`).
-- ✅ **Tests y validaciones en GitHub**: 20 tests (`pytest`), `terraform validate`, gitleaks.
-- ✅ **Comparar modelos**: `pipeline` acepta otro `modelo`; cada modelo guarda sus extracciones en su carpeta
+- ✅ **Tests y validaciones en GitHub**: 24 tests (`pytest`), `terraform validate`, gitleaks.
+- 🟡 **Comparar modelos** (preparado, sin ejecutar con un segundo modelo): `pipeline` acepta otro `modelo`; cada modelo guarda sus extracciones en su carpeta
   y `evaluar.py` las puntúa por separado.
 - 🟡 **Alertas cuando cambia un KID**: un KID nuevo tiene otra huella y entra como documento nuevo; basta con
   activar el `schedule` comentado en `pipeline.yml` para revisarlo cada semana.
