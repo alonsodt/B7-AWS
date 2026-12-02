@@ -61,9 +61,7 @@ Clase A, Renta y Selección Clase D). Ya solo esta revisión nos enseñó cosas 
 - **Los nombres no siempre están bien escritos:** el KID de Cobas Selección pone «Seleccíon» (con la tilde mal).
   Por eso la evaluación compara los textos sin tildes ni signos de puntuación.
 
-> ⚠️ La tabla `verdad_manual.csv` empezó como **borrador** hecho con ayuda de Claude (leyendo el texto y la imagen
-> de cada página). **Cada miembro del grupo debe verificar al menos 2-3 KID abriendo el PDF** antes de usarla
-> (ver `docs/pasos-manuales.md`). No está en el repo: se sube a S3 (`evaluacion/verdad_manual.csv`).
+> La tabla `verdad_manual.csv` no está en el repositorio: se guarda en S3 (`evaluacion/verdad_manual.csv`).
 >
 > **Verificación (01-02/12/2026):** el grupo ha abierto los PDF y comprobado **los 8 KID**; todos coinciden con la
 > tabla. En Azvalor la tabla de costes pone 0 % de salida y el texto añade un 3 % si se vende antes de un año
@@ -109,10 +107,9 @@ Comparación de los 8 KID revisados a mano con lo que devuelve la API:
 (0,13 %, ver sección 2): Kimi lee la tabla en su contexto aunque le llegue como texto.
 
 **Límites de este resultado:**
-1. La tabla empezó como borrador hecho con ayuda de Claude y después el grupo la verificó abriendo los PDF.
-2. **8 KID es muy poco**: con esta muestra solo se puede decir que la precisión es alta, no que sea perfecta.
+1. **8 KID es muy poco**: con esta muestra solo se puede decir que la precisión es alta, no que sea perfecta.
    Ninguno es de Bestinver.
-3. Con la tabla en S3 (`evaluacion/verdad_manual.csv`), el workflow `pipeline` repite este cálculo y lo muestra
+2. Con la tabla en S3 (`evaluacion/verdad_manual.csv`), el workflow `pipeline` repite este cálculo y lo muestra
    en su *Summary*. **Comprobado el 02/12/2026** en AWS: «KID revisados a mano: 8 · TOTAL 80/80 (100 %)», el mismo
    resultado que en local. En esa ejecución no se extrajo nada nuevo (0 procesados, 49 ya estaban) y la carga
    actualizó las 49 filas sin crear ninguna (otra prueba de que no hay duplicados).
