@@ -92,6 +92,10 @@ Leyenda: ⬜ pendiente · 🟡 en curso · ✅ hecho
 
 _Lo más nuevo arriba. Formato: `AAAA-MM-DD · persona · qué se hizo → qué queda`._
 
+- 2026-12-02 · Alonso (+Claude) · Verificados a mano los 5 KID que faltaban (Azvalor Capital y Blue Chips, Cobas
+  Internacional A, Renta y Selección D): todo coincide. Tabla subida a S3 y `pipeline` relanzado: **80/80 (100 %)**
+  calculado en AWS → entregar y ensayar.
+
 - 2026-12-02 · Raúl (+Claude) · **Revisión manual completa (8/8)**: Alonso revisa los KID restantes, todo coincide, y
   sube `verdad_manual.csv` a S3. Se corrigen textos desfasados (tests, nº de KID, tabla de fases)
   → entregar (lo sube una sola persona) y ensayar.

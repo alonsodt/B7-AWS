@@ -113,7 +113,9 @@ Comparación de los 8 KID revisados a mano con lo que devuelve la API:
 2. **8 KID es muy poco**: con esta muestra solo se puede decir que la precisión es alta, no que sea perfecta.
    Ninguno es de Bestinver.
 3. Con la tabla en S3 (`evaluacion/verdad_manual.csv`), el workflow `pipeline` repite este cálculo y lo muestra
-   en su *Summary*.
+   en su *Summary*. **Comprobado el 02/12/2026** en AWS: «KID revisados a mano: 8 · TOTAL 80/80 (100 %)», el mismo
+   resultado que en local. En esa ejecución no se extrajo nada nuevo (0 procesados, 49 ya estaban) y la carga
+   actualizó las 49 filas sin crear ninguna (otra prueba de que no hay duplicados).
 
 ---
 
